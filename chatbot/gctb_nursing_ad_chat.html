@@ -219,6 +219,17 @@
   .vclose{ position:absolute; top:8px; right:8px; z-index:5; width:34px; height:34px; border:none; border-radius:50%; background:rgba(0,0,0,.6); color:#fff; font-size:16px; cursor:pointer; }
 
 </style>
+<!-- Meta Pixel (1664986921183384): PageView on load, Lead on name+phone capture (CPL), Schedule on call booking -->
+<script>
+!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
+document,'script','https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '1664986921183384');
+fbq('track', 'PageView');
+</script>
+<noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=1664986921183384&ev=PageView&noscript=1"/></noscript>
 </head>
 <body>
 <div id="root"></div>
@@ -1108,6 +1119,7 @@ function App(){
         activity: activityOf(data, lead_stage),
         transcript: transcriptOf(msgsRef.current), transcript_updated_at: new Date().toISOString(),
         ...utmParams(),
+        ...metaIds(),
       },
     };
   };
@@ -1136,6 +1148,10 @@ function App(){
   const cName = (k)=> M(CO(k).name.en, CO(k).name.hi);
 
   // welcome screen submit: validate name + 10-digit number, CAPTURE the lead, then show the green success screen
+  // Meta Pixel helpers: never let tracking break the chat
+  const metaIds = ()=>{ try{ const c = (k)=>{ const m = document.cookie.match(new RegExp("(?:^|; )"+k+"=([^;]*)")); return m ? decodeURIComponent(m[1]) : null; };
+    return { fbp: c("_fbp"), fbc: c("_fbc") }; }catch(e){ return {}; } };
+  const pixel = (ev, data)=>{ try{ if(window.fbq) window.fbq("track", ev, data||{}); }catch(e){} };
   const submitWelcome = ()=>{
     const nm = wname.trim();
     const c = classifyPhone(wphone);
@@ -1145,6 +1161,7 @@ function App(){
     const next = { ...lead, name:nm, phone:c.value, phoneValid:true, phoneFlag:null, center:null, capturedAt:new Date().toISOString(), startedAt: new Date().toISOString(), lastStage:"welcome" };
     setLead(next);
     pushToOCRM(next);                    // OCRM
+    pixel("Lead", { content_name:"Germany Nursing Chatbot", content_category:"chatbot" });   // CPL: once per new lead
     submitLead(next, "welcome_captured"); // v2_staging insert (guaranteed capture)
     setPhase("chat");                     // straight into the chat (green refreshments screen removed post-event)
   };
@@ -1772,6 +1789,7 @@ function App(){
     queueStage("nudge");
   };
   const finish = (slot)=>{
+    if(!lead.slot) pixel("Schedule", { content_name:"Counsellor call" });   // first booking only
     const s = slot || lead.slot || null;
     const f = { ...lead, slot:s, booked:true };
     setLead(f); submitLead(f, "completed");
