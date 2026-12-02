@@ -85,6 +85,14 @@
   .dh h2{ margin:0; font-size:18px; }
   .dbody{ padding:16px; }
   .verdict{ border-radius:12px; padding:13px 14px; margin-bottom:16px; font-weight:700; }
+  /* full chat transcript (WhatsApp-style) */
+  .chat{ background:#efeae2; border-radius:12px; padding:10px 8px; max-height:460px; overflow:auto; display:flex; flex-direction:column; gap:4px; }
+  .cb{ max-width:82%; padding:6px 9px 4px; border-radius:9px; font-size:13px; line-height:1.35; white-space:pre-wrap; word-wrap:break-word; color:#111b21; box-shadow:0 1px .5px rgba(0,0,0,.13); }
+  .cb.b{ align-self:flex-start; background:#fff; border-top-left-radius:2px; }
+  .cb.u{ align-self:flex-end; background:#d9fdd3; border-top-right-radius:2px; }
+  .cb.card{ font-style:italic; color:#54656f; }
+  .cb .tm{ display:block; text-align:right; font-size:10.5px; color:#667781; margin-top:2px; }
+  .chathead{ display:flex; justify-content:space-between; align-items:center; gap:8px; }
   .verdict.ok{ background:var(--okbg); color:var(--ok); } .verdict.warn{ background:var(--warnbg); color:var(--warn); } .verdict.bad{ background:var(--badbg); color:var(--bad); }
   .verdict small{ display:block; font-weight:600; opacity:.9; margin-top:4px; font-size:12.5px; }
   .sec{ font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:var(--muted); font-weight:800; margin:18px 0 8px; }
@@ -286,6 +294,16 @@ function render(){
 }
 function trunc(s,n){ s=String(s||''); return s.length>n? s.slice(0,n)+'…':s; }
 
+// ---- full chat transcript ----
+function transcriptHtml(sd){
+  const t = sd.transcript || [];
+  if(!t.length) return '<div class="sub" style="padding:4px 2px 8px">No transcript saved for this lead. Chats are saved only from the transcript update onwards; older leads show their answers above and the questions they typed under “What they asked”.</div>';
+  return '<div class="chat">'+t.map(m=>{
+    const card = /^\[(Salary card|Country comparison|card)/.test(m.t||'');
+    return '<div class="cb '+(m.f==='u'?'u':'b')+(card?' card':'')+'">'+esc(m.t||'')+(m.at?'<span class="tm">'+esc(m.at)+'</span>':'')+'</div>';
+  }).join('')+'</div>';
+}
+
 // ---- drawer ----
 function openDrawer(i){
   const x = ROWS[i]; if(!x) return; const sd = x.source_detail||{}; const Q = x._q;
@@ -338,6 +356,9 @@ function openDrawer(i){
       row('Ad creative', esc(sd.ad||sd.utm_content||''))+
       row('Placement', esc(sd.placement||''))+
       row('Source / medium', esc((sd.utm_source||'')+(sd.utm_medium?(' / '+sd.utm_medium):'')))+
+
+      '<div class="sec chathead"><span>Full chat</span><span class="sub">'+(sd.transcript&&sd.transcript.length?(sd.transcript.filter(m=>m.f==='u').length+' messages from the lead'+(sd.transcript_updated_at?' · updated '+fmtDate(sd.transcript_updated_at):'')):'')+'</span></div>'+
+      transcriptHtml(sd)+
 
       '<div class="sec">CRM</div>'+
       row('Status', '<span class="pill '+(x.status==='assigned'?'ok':'neu')+'">'+esc(cap(x.status))+'</span>')+
