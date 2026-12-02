@@ -852,9 +852,22 @@ function researchedReaction(t){ const x=String(t||"").toLowerCase();
   if(/^\s*(no|nahi|nahin|not really|nothing|na|never|नहीं)\b/.test(x)) return ["No worries at all, that's exactly what I'm here for.","कोई बात नहीं, इसीलिए तो मैं यहाँ हूँ।"];
   return ["Thanks for sharing that.","बताने के लिए शुक्रिया।"]; }
 
+// full chat transcript for the CRM (who said what, in order). Cards are summarised as text.
+function transcriptOf(list){
+  return (list||[]).slice(-150).map(m=>({
+    f: m.from==="user" ? "u" : "b",
+    t: typeof m.node==="string" ? m.node.slice(0,700)
+       : m.card==="salary" ? "[Salary card: India vs Germany]"
+       : m.card==="compare" ? "[Country comparison: "+(m.sel||[]).join(", ")+"]"
+       : "[card]",
+    at: m.at || null,
+  }));
+}
+
 function App(){
   const _sv = (()=>{ try{ const o=JSON.parse(localStorage.getItem("gc_chat_state")||"null"); if(o && o.phase && (Date.now()-(o.savedAt||0) < 12*3600*1000)) return o; }catch(e){} return null; })();
   const [msgs, setMsgs] = useState(_sv ? _sv.msgs||[] : []);
+  const msgsRef = useRef([]); msgsRef.current = msgs;   // latest messages for the CRM transcript
   const [typing, setTyping] = useState(false);
   const [stage, setStage] = useState(_sv ? _sv.stage||"greet" : "greet");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -903,6 +916,13 @@ function App(){
       lastActiveAt: new Date().toISOString(),
     }; });
   }, [stage]);
+
+  // save the chat transcript to the lead as it grows (debounced, same row)
+  useEffect(()=>{
+    if(!rowIdRef.current || !msgs.length) return;
+    const t=setTimeout(()=> patchStaging(lead), 1500);
+    return ()=> clearTimeout(t);
+  }, [msgs.length]);
 
   // keep the v2_staging row's activity/nurture fresh as the lead engages (debounced)
   useEffect(()=>{
@@ -1086,6 +1106,7 @@ function App(){
         preferred_time:data.slot||null, chat_query:data.question||null, captured_at:data.capturedAt||null,
         phone_valid: data.phoneValid===undefined ? null : data.phoneValid, phone_flag: data.phoneFlag||null,
         activity: activityOf(data, lead_stage),
+        transcript: transcriptOf(msgsRef.current), transcript_updated_at: new Date().toISOString(),
         ...utmParams(),
       },
     };
