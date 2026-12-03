@@ -36,6 +36,21 @@
   .htitle{ font-size:17px; font-weight:800; }
   .htitle span{ color:var(--muted); font-weight:600; font-size:13px; display:block; margin-top:1px; }
   .spacer{ flex:1; }
+  .acts{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+  .btn.danger{ color:var(--bad); }
+  .lnk{ background:none; border:0; padding:0 0 0 6px; color:var(--muted); font-size:12px; text-decoration:underline; cursor:pointer; font-family:inherit; }
+  .why{ display:block; font-size:11.5px; color:var(--muted); margin-top:3px; }
+  .modal{ position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:center; justify-content:center; z-index:60; padding:16px; }
+  .modal.show{ display:flex; }
+  .modal .box{ background:var(--card); color:var(--ink); border-radius:16px; padding:18px; width:100%; max-width:420px; box-shadow:0 20px 50px rgba(0,0,0,.3); }
+  .modal h3{ margin:0 0 4px; font-size:17px; } .modal .reasons{ display:flex; flex-wrap:wrap; gap:6px; margin:12px 0; }
+  .modal .reasons button{ border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:999px; padding:7px 12px; font-size:13px; cursor:pointer; font-family:inherit; }
+  .modal .reasons button.on{ border-color:var(--bad); color:var(--bad); font-weight:700; }
+  .modal textarea{ width:100%; box-sizing:border-box; border:1px solid var(--line); border-radius:10px; padding:9px; font:inherit; font-size:13.5px; min-height:64px; background:var(--card); color:var(--ink); }
+  .modal .row2{ display:flex; gap:8px; justify-content:flex-end; margin-top:12px; }
+  .period{ display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin:0 0 10px; font-size:13px; color:var(--muted); font-weight:600; }
+  .period .tgl{ display:inline-flex; gap:6px; align-items:center; cursor:pointer; font-weight:600; }
+  .kpi .pct{ font-size:14px; font-weight:700; color:var(--muted); margin-left:6px; }
   .inboxnote{ max-width:330px; font-size:12.5px; line-height:1.35; font-weight:600; color:var(--muted); text-decoration:none; border:1px dashed var(--line); border-radius:10px; padding:7px 10px; }
   .inboxnote:hover{ color:var(--ink); border-color:var(--ink); }
   .imsg{ display:none; margin:0 0 12px; padding:10px 14px; border-radius:12px; font-size:13.5px; font-weight:600; border:1px solid var(--line); background:var(--card); }
@@ -140,6 +155,8 @@
       <button class="btn primary" onclick="load()">↻ Refresh</button>
     </header>
 
+    <div class="period"><span id="periodText"></span>
+      <label class="tgl"><input type="checkbox" id="showOld" onchange="load()"> Include older leads</label></div>
     <div class="imsg" id="actionMsg"></div>
     <div class="kpis" id="kpis"></div>
 
@@ -164,12 +181,23 @@
 
   <div class="scrim" id="scrim" onclick="closeDrawer()"></div>
   <div class="drawer" id="drawer"></div>
+  <div class="modal" id="dqModal" onclick="if(event.target===this) closeDq()">
+    <div class="box">
+      <h3>Disqualify lead</h3>
+      <div class="sub" id="dqWho"></div>
+      <div class="reasons" id="dqReasons"></div>
+      <textarea id="dqNote" placeholder="Note (optional)"></textarea>
+      <div class="row2"><button class="btn" onclick="closeDq()">Cancel</button><button class="btn primary" id="dqGo" onclick="confirmDq()" style="background:var(--bad);border-color:var(--bad)">Disqualify</button></div>
+    </div>
 
 <script>
 const CFG = {
   url:  "https://lrcimdchhbsgbnvdmpwd.supabase.co",
   anon: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxyY2ltZGNoaGJzZ2JudmRtcHdkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ0MzAwMzcsImV4cCI6MjA5MDAwNjAzN30.1MfNvTNGTUNuUIL-lN3vZH7Kpcn6t1naiq07KTUEDEk",
-  password: "GlobalCareers2026"   // shared view password
+  password: "GlobalCareers2026",   // shared view password
+  // Only leads created at/after this moment are shown and counted (IST). Change it here to move the cutoff.
+  since: "2026-11-30T14:30:00+05:30",
+  sinceLabel: "30 Nov 2026, 2:30 PM IST"
 };
 
 // ---- gate ----
@@ -242,6 +270,15 @@ function salaryLabel(k){ return ({'<20k':'Below ₹20,000','20-35k':'₹20,000 �
 
 // ---- load ----
 function showMsg(text, cls){ const m=document.getElementById('actionMsg'); m.className='imsg show '+(cls||''); m.textContent=text; }
+// ---- date cutoff (CFG.since) ----
+function showingOld(){ const c=document.getElementById('showOld'); return !!(c && c.checked); }
+function sinceFilter(){
+  const old = showingOld();
+  const t = document.getElementById('periodText');
+  if(t) t.textContent = old ? 'Showing all chatbot leads (including before '+CFG.sinceLabel+')' : 'Showing leads from '+CFG.sinceLabel+' onwards';
+  return old ? '' : '&created_at=gte.'+encodeURIComponent(new Date(CFG.since).toISOString());
+}
+
 // ---- BD assignment lookup (read-only) ----
 // A staging row marked 'assigned' only counts as assigned when a v2_leads row with the same phone
 // (last 10 digits) has an assigned_bd. x._bd = {id,name} (has a BD) | null (no BD) | undefined (unknown).
@@ -266,10 +303,16 @@ async function loadAssignments(){
 async function load(){
   document.getElementById('tablehost').innerHTML = '<div class="loading">Loading leads…</div>';
   try{
-    const r = await fetch(CFG.url+"/rest/v1/v2_staging?source=eq.chatbot&select=id,name,phone,status,duplicate_of,created_at,source_detail&order=created_at.desc&limit=5000",
+    const r = await fetch(CFG.url+"/rest/v1/v2_staging?source=eq.chatbot&select=id,name,phone,status,duplicate_of,created_at,source_detail&order=created_at.desc"+sinceFilter()+"&limit=5000",
       { headers:{ apikey:CFG.anon, Authorization:"Bearer "+CFG.anon } });
     if(!r.ok) throw new Error('HTTP '+r.status);
     ROWS = await r.json();
+    try{   // disqualify reasons (own table, so the chatbot can't overwrite them)
+      const rv = await fetch(CFG.url+"/rest/v1/chatbot_lead_reviews?select=staging_id,decision,reason,note,decided_at&limit=10000",
+        { headers:{ apikey:CFG.anon, Authorization:"Bearer "+CFG.anon } });
+      const map = {}; if(rv.ok) (await rv.json()).forEach(v=> map[v.staging_id]=v);
+      ROWS.forEach(x=> x._rev = map[x.id] || null);
+    }catch(e){}
     ROWS.forEach(x=> x._q = qualify(x.source_detail));
     try{ await loadAssignments(); }
     catch(e){ showMsg('Could not check BD assignments: '+e.message, 'bad'); }
@@ -292,13 +335,16 @@ function renderKPIs(){
   const dupes = ROWS.filter(x=>x.status==='duplicate').length;
   const dq = ROWS.filter(x=>x.status==='rejected').length;
   document.getElementById('kpis').innerHTML =
-    kpi(n,'Total leads','') + kpi(nurses,'Claim nurse','') + kpi(answered,'Answered all Qs','') +
-    kpi(qual,'Qualified','ok') + kpi(sus,'Suspected fake','bad') + kpi(notN,'Not a nurse','bad') +
-    kpi(pending,'Waiting in Staging Inbox','') + kpi(withBd,'Assigned to a BD','ok') +
-    (noBd ? kpi(noBd,'Assigned · no BD (check CRM)','bad') : '') +
-    kpi(dupes,'Already in CRM (duplicate)','') + kpi(dq,'Disqualified','bad');
+    kpi(n,'Total leads','') + kpi(nurses,'Claim nurse','',n) + kpi(answered,'Answered all Qs','',n) +
+    kpi(qual,'Qualified','ok',n) + kpi(sus,'Suspected fake','bad',n) + kpi(notN,'Not a nurse','bad',n) +
+    kpi(pending,'Waiting in Staging Inbox','',n) + kpi(withBd,'Assigned to a BD','ok',n) +
+    (noBd ? kpi(noBd,'Assigned · no BD (check CRM)','bad',n) : '') +
+    kpi(dupes,'Already in CRM (duplicate)','',n) + kpi(dq,'Disqualified','bad',n);
 }
-function kpi(n,l,c){ return '<div class="kpi '+c+'"><div class="n">'+n+'</div><div class="l">'+l+'</div></div>'; }
+// % is of the total leads shown (respects the date cutoff); the Total tile has no %
+function kpi(n,l,c,total){
+  const pct = (total && total>0) ? '<span class="pct">'+Math.round(n*100/total)+'%</span>' : '';
+  return '<div class="kpi '+c+'"><div class="n">'+n+pct+'</div><div class="l">'+l+'</div></div>'; }
 
 function render(){
   const q = (document.getElementById('search').value||'').toLowerCase().trim();
@@ -325,7 +371,7 @@ function render(){
       '<td class="hide-sm">'+(sd.nursing_council?'<span class="tick y">✓</span>':'<span class="tick q">–</span>')+'</td>'+
       '<td class="hide-sm">'+ans+'/3</td>'+
       '<td class="hide-sm sub">'+fmtDate(x.created_at)+'</td>'+
-      '<td>'+crmCell(x)+'</td>'+
+      '<td onclick="event.stopPropagation()">'+crmCell(x)+'</td>'+
       '</tr>';
   });
   h += '</tbody></table>';
@@ -345,12 +391,65 @@ function transcriptHtml(sd){
 
 function crmLabel(x){ return x.status==='assigned' ? (x._bd ? 'Assigned to '+x._bd.name : x._bd===null ? 'Assigned - no BD' : 'Assigned')
   : x.status==='pending' ? 'In Staging Inbox' : x.status==='duplicate' ? 'Already in CRM' : x.status==='rejected' ? 'Disqualified' : x.status; }
-// per-lead CRM status (leads reach a BD only via the CRM Staging Inbox)
-function crmCell(x){
-  const cls = x.status==='assigned' ? (x._bd ? 'ok' : x._bd===null ? 'bad' : 'neu') : x.status==='rejected' ? 'bad' : 'neu';
-  const tip = x.status==='pending' ? 'Waiting in the CRM Staging Inbox for a TL to assign it to a BD'
-    : (x.status==='assigned' && x._bd===null) ? 'Marked assigned in staging, but no BD owns this phone in v2_leads. Check it in the CRM.' : '';
-  return '<span class="pill '+cls+'"'+(tip?' title="'+esc(tip)+'"':'')+'>'+esc(crmLabel(x).replace(' - no BD',' · no BD'))+'</span>';
+// ---- per-lead CRM status (leads reach a BD only via the CRM Staging Inbox) ----
+function crmCell(x, big){
+  if(x.status==='assigned'){
+    if(x._bd) return '<span class="pill ok">Assigned to '+esc(x._bd.name)+'</span>';
+    if(x._bd===null) return '<span class="pill bad" title="Marked assigned in staging, but no BD owns this phone in v2_leads. Check it in the CRM.">Assigned · no BD</span>';
+    return '<span class="pill neu">Assigned</span>';
+  }
+  if(x.status==='duplicate') return '<span class="pill neu" title="This phone number was already a lead in CRM V2">Already in CRM</span>';
+  if(x.status==='rejected'){
+    const v = x._rev, why = v && v.reason ? v.reason + (v.note ? ' · '+v.note : '') : '';
+    return '<span class="pill bad"'+(why?' title="'+esc(why)+'"':'')+'>Disqualified</span><button class="lnk" onclick="restoreOne(\''+x.id+'\', this)">Restore</button>'+
+      (big && why ? '<span class="why">'+esc(why)+(v.decided_at?' · '+fmtDate(v.decided_at):'')+'</span>' : '');
+  }
+  return '<div class="acts"><span class="pill neu" title="Waiting in the CRM Staging Inbox for a TL to assign it to a BD">In Staging Inbox</span>'+
+    '<button class="btn danger '+(big?'':'sm')+'" onclick="openDq(\''+x.id+'\')">✕ Disqualify</button></div>';
+}
+
+// ---- disqualify / restore (DB functions disqualify_chatbot_lead / restore_chatbot_lead) ----
+const DQ_REASONS = ["Not a nurse", "Fake / test entry", "Wrong or invalid number", "ANM only", "Not interested", "Duplicate person", "Other"];
+let DQ_ID = null, DQ_REASON = null;
+function openDq(id){
+  const x = ROWS.find(r=>r.id===id); if(!x) return;
+  DQ_ID = id; DQ_REASON = null;
+  document.getElementById('dqWho').textContent = (x.name||'Lead')+' · '+(x.phone||'')+' — it leaves the CRM Staging Inbox. You can restore it later.';
+  document.getElementById('dqReasons').innerHTML = DQ_REASONS.map(r=>'<button onclick="pickDq(this)">'+esc(r)+'</button>').join('');
+  document.getElementById('dqNote').value = '';
+  document.getElementById('dqModal').classList.add('show');
+}
+function pickDq(b){ document.querySelectorAll('#dqReasons button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); DQ_REASON = b.textContent; }
+function closeDq(){ document.getElementById('dqModal').classList.remove('show'); DQ_ID = null; }
+async function rpc(fn, args){
+  const r = await fetch(CFG.url+"/rest/v1/rpc/"+fn, { method:"POST",
+    headers:{ apikey:CFG.anon, Authorization:"Bearer "+CFG.anon, "Content-Type":"application/json" }, body: JSON.stringify(args) });
+  if(!r.ok) throw new Error('HTTP '+r.status+' '+(await r.text()).slice(0,160));
+  return r.json();
+}
+async function afterChange(id){
+  const open = document.getElementById('drawer').classList.contains('show');
+  await load(); if(open){ const i = ROWS.findIndex(r=>r.id===id); if(i>=0) openDrawer(i); }
+}
+async function confirmDq(){
+  if(!DQ_ID) return;
+  if(!DQ_REASON){ alert('Please pick a reason.'); return; }
+  const id = DQ_ID, x = ROWS.find(r=>r.id===id), btn = document.getElementById('dqGo');
+  btn.disabled = true; btn.textContent = 'Saving…';
+  try{
+    const res = await rpc('disqualify_chatbot_lead', { _id:id, _reason:DQ_REASON, _note:document.getElementById('dqNote').value.trim()||null });
+    closeDq();
+    showMsg(res.ok ? (x&&x.name||'Lead')+' disqualified ('+DQ_REASON+').' : res.error, res.ok?'ok':'bad');
+    await afterChange(id);
+  }catch(e){ showMsg('Could not disqualify: '+e.message, 'bad'); }
+  btn.disabled = false; btn.textContent = 'Disqualify';
+}
+async function restoreOne(id, btn){
+  const x = ROWS.find(r=>r.id===id);
+  if(!confirm('Restore '+(x&&x.name||'this lead')+'? It goes back to the CRM Staging Inbox.')) return;
+  btn.disabled = true;
+  try{ const res = await rpc('restore_chatbot_lead', { _id:id }); showMsg(res.ok ? (x&&x.name||'Lead')+' restored to pending.' : res.error, res.ok?'ok':'bad'); await afterChange(id); }
+  catch(e){ showMsg('Could not restore: '+e.message, 'bad'); btn.disabled = false; }
 }
 
 // ---- drawer ----
@@ -410,7 +509,7 @@ function openDrawer(i){
       transcriptHtml(sd)+
 
       '<div class="sec">CRM</div>'+
-      row('Status', crmCell(x))+
+      row('Status', crmCell(x, true))+
       row('Captured', fmtDate(x.created_at))+
       row('Staging id', '<span class="sub">'+esc(x.id)+'</span>')+
     '</div>';
@@ -419,7 +518,7 @@ function openDrawer(i){
   document.getElementById('scrim').classList.add('show');
 }
 function closeDrawer(){ document.getElementById('drawer').classList.remove('show'); document.getElementById('scrim').classList.remove('show'); }
-document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeDrawer(); });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape'){ closeDq(); closeDrawer(); } });
 
 // ---- CSV ----
 function exportCSV(){
