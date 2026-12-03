@@ -36,12 +36,16 @@
   .htitle{ font-size:17px; font-weight:800; }
   .htitle span{ color:var(--muted); font-weight:600; font-size:13px; display:block; margin-top:1px; }
   .spacer{ flex:1; }
+  .inboxnote{ max-width:330px; font-size:12.5px; line-height:1.35; font-weight:600; color:var(--muted); text-decoration:none; border:1px dashed var(--line); border-radius:10px; padding:7px 10px; }
+  .inboxnote:hover{ color:var(--ink); border-color:var(--ink); }
+  .imsg{ display:none; margin:0 0 12px; padding:10px 14px; border-radius:12px; font-size:13.5px; font-weight:600; border:1px solid var(--line); background:var(--card); }
+  .imsg.show{ display:block; } .imsg.ok{ border-color:var(--ok); color:var(--ok); } .imsg.bad{ border-color:var(--bad); color:var(--bad); }
   .btn{ border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:10px; padding:9px 14px; font-size:13.5px; font-weight:700; cursor:pointer; font-family:inherit; }
   .btn:active{ transform:scale(.98); }
   .btn.primary{ background:var(--accent); color:#fff; border-color:var(--accent); }
 
   /* KPIs */
-  .kpis{ display:grid; grid-template-columns:repeat(6,1fr); gap:10px; margin-bottom:14px; }
+  .kpis{ display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px; margin-bottom:14px; }
   .kpi{ background:var(--card); border:1px solid var(--line); border-radius:14px; padding:13px 14px; }
   .kpi .n{ font-size:25px; font-weight:800; line-height:1; }
   .kpi .l{ font-size:11.5px; color:var(--muted); margin-top:6px; font-weight:600; text-transform:uppercase; letter-spacing:.3px; }
@@ -131,10 +135,12 @@
       </div>
       <div class="htitle">Chatbot Leads <span>Testbook Global · Germany Nursing</span></div>
       <div class="spacer"></div>
+      <a class="inboxnote" href="https://gccrmv2.pages.dev/" target="_blank" rel="noopener">Chatbot leads go to the CRM Staging Inbox automatically. Assign them there (filter: Chatbot) ↗</a>
       <button class="btn" onclick="exportCSV()">⭳ CSV</button>
       <button class="btn primary" onclick="load()">↻ Refresh</button>
     </header>
 
+    <div class="imsg" id="actionMsg"></div>
     <div class="kpis" id="kpis"></div>
 
     <div class="filters">
@@ -235,14 +241,38 @@ function cap(s){ s=String(s||''); return s? s.charAt(0).toUpperCase()+s.slice(1)
 function salaryLabel(k){ return ({'<20k':'Below ₹20,000','20-35k':'₹20,000 – ₹35,000','35-50k':'₹35,000 – ₹50,000','50k+':'Above ₹50,000','na':'Prefer not to say'})[k] || (k||''); }
 
 // ---- load ----
+function showMsg(text, cls){ const m=document.getElementById('actionMsg'); m.className='imsg show '+(cls||''); m.textContent=text; }
+// ---- BD assignment lookup (read-only) ----
+// A staging row marked 'assigned' only counts as assigned when a v2_leads row with the same phone
+// (last 10 digits) has an assigned_bd. x._bd = {id,name} (has a BD) | null (no BD) | undefined (unknown).
+const last10 = (ph)=> String(ph||'').replace(/\D/g,'').slice(-10);
+async function loadAssignments(){
+  const asg = ROWS.filter(x=>x.status==='assigned');
+  ROWS.forEach(x=>{ x._bd = undefined; });
+  if(!asg.length) return;
+  const variants = new Set();
+  asg.forEach(x=>{ const p=last10(x.phone); if(p.length===10){ variants.add(p); variants.add('91'+p); variants.add('+91'+p); variants.add('+91 '+p); } });
+  const list = [...variants], found = {};
+  for(let i=0; i<list.length; i+=120){
+    const chunk = list.slice(i, i+120).map(v=>'"'+v+'"').join(',');
+    const r = await fetch(CFG.url+"/rest/v1/v2_leads?select=phone,assigned_bd,bd:v2_bd_members(name)&phone=in.("+encodeURIComponent(chunk)+")",
+      { headers:{ apikey:CFG.anon, Authorization:"Bearer "+CFG.anon } });
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    (await r.json()).forEach(l=>{ const k=last10(l.phone); if(!found[k] || (!found[k].assigned_bd && l.assigned_bd)) found[k]=l; });
+  }
+  asg.forEach(x=>{ const l = found[last10(x.phone)]; x._bd = (l && l.assigned_bd) ? { id:l.assigned_bd, name:(l.bd && l.bd.name) || 'a BD' } : null; });
+}
+
 async function load(){
   document.getElementById('tablehost').innerHTML = '<div class="loading">Loading leads…</div>';
   try{
-    const r = await fetch(CFG.url+"/rest/v1/v2_staging?source=eq.chatbot&select=id,name,phone,status,created_at,source_detail&order=created_at.desc&limit=5000",
+    const r = await fetch(CFG.url+"/rest/v1/v2_staging?source=eq.chatbot&select=id,name,phone,status,duplicate_of,created_at,source_detail&order=created_at.desc&limit=5000",
       { headers:{ apikey:CFG.anon, Authorization:"Bearer "+CFG.anon } });
     if(!r.ok) throw new Error('HTTP '+r.status);
     ROWS = await r.json();
     ROWS.forEach(x=> x._q = qualify(x.source_detail));
+    try{ await loadAssignments(); }
+    catch(e){ showMsg('Could not check BD assignments: '+e.message, 'bad'); }
     renderKPIs(); render();
   }catch(e){
     document.getElementById('tablehost').innerHTML = '<div class="empty">Could not load leads.<br><span class="sub">'+esc(e.message)+'</span></div>';
@@ -256,9 +286,17 @@ function renderKPIs(){
   const answered = ROWS.filter(x=>{ const sd=x.source_detail||{}; return sd.specialization&&sd.college&&sd.nursing_council; }).length;
   const notN = ROWS.filter(x=>x._q.s==='not_nurse').length;
   const sus = ROWS.filter(x=>x._q.s==='suspect').length;
+  const pending = ROWS.filter(x=>x.status==='pending').length;
+  const withBd = ROWS.filter(x=>x.status==='assigned' && x._bd).length;
+  const noBd = ROWS.filter(x=>x.status==='assigned' && !x._bd).length;   // should stay 0: 'assigned' without a BD owner
+  const dupes = ROWS.filter(x=>x.status==='duplicate').length;
+  const dq = ROWS.filter(x=>x.status==='rejected').length;
   document.getElementById('kpis').innerHTML =
     kpi(n,'Total leads','') + kpi(nurses,'Claim nurse','') + kpi(answered,'Answered all Qs','') +
-    kpi(qual,'Qualified','ok') + kpi(sus,'Suspected fake','bad') + kpi(notN,'Not a nurse','bad');
+    kpi(qual,'Qualified','ok') + kpi(sus,'Suspected fake','bad') + kpi(notN,'Not a nurse','bad') +
+    kpi(pending,'Waiting in Staging Inbox','') + kpi(withBd,'Assigned to a BD','ok') +
+    (noBd ? kpi(noBd,'Assigned · no BD (check CRM)','bad') : '') +
+    kpi(dupes,'Already in CRM (duplicate)','') + kpi(dq,'Disqualified','bad');
 }
 function kpi(n,l,c){ return '<div class="kpi '+c+'"><div class="n">'+n+'</div><div class="l">'+l+'</div></div>'; }
 
@@ -272,7 +310,7 @@ function render(){
   if(!rows.length){ document.getElementById('tablehost').innerHTML = '<div class="empty">No leads match.</div>'; return; }
   let h = '<table><thead><tr>'+
     '<th>Lead</th><th>Status</th><th class="hide-sm">Nurse</th><th class="hide-sm">Check</th><th class="hide-sm">Specialization</th>'+
-    '<th class="hide-sm">College</th><th class="hide-sm">Council</th><th class="hide-sm">Answered</th><th class="hide-sm">When</th>'+
+    '<th class="hide-sm">College</th><th class="hide-sm">Council</th><th class="hide-sm">Answered</th><th class="hide-sm">When</th><th>CRM</th>'+
     '</tr></thead><tbody>';
   rows.forEach((x,i)=>{ const sd=x.source_detail||{}; const Q=x._q;
     const idx = ROWS.indexOf(x);
@@ -287,6 +325,7 @@ function render(){
       '<td class="hide-sm">'+(sd.nursing_council?'<span class="tick y">✓</span>':'<span class="tick q">–</span>')+'</td>'+
       '<td class="hide-sm">'+ans+'/3</td>'+
       '<td class="hide-sm sub">'+fmtDate(x.created_at)+'</td>'+
+      '<td>'+crmCell(x)+'</td>'+
       '</tr>';
   });
   h += '</tbody></table>';
@@ -302,6 +341,16 @@ function transcriptHtml(sd){
     const card = /^\[(Salary card|Country comparison|card)/.test(m.t||'');
     return '<div class="cb '+(m.f==='u'?'u':'b')+(card?' card':'')+'">'+esc(m.t||'')+(m.at?'<span class="tm">'+esc(m.at)+'</span>':'')+'</div>';
   }).join('')+'</div>';
+}
+
+function crmLabel(x){ return x.status==='assigned' ? (x._bd ? 'Assigned to '+x._bd.name : x._bd===null ? 'Assigned - no BD' : 'Assigned')
+  : x.status==='pending' ? 'In Staging Inbox' : x.status==='duplicate' ? 'Already in CRM' : x.status==='rejected' ? 'Disqualified' : x.status; }
+// per-lead CRM status (leads reach a BD only via the CRM Staging Inbox)
+function crmCell(x){
+  const cls = x.status==='assigned' ? (x._bd ? 'ok' : x._bd===null ? 'bad' : 'neu') : x.status==='rejected' ? 'bad' : 'neu';
+  const tip = x.status==='pending' ? 'Waiting in the CRM Staging Inbox for a TL to assign it to a BD'
+    : (x.status==='assigned' && x._bd===null) ? 'Marked assigned in staging, but no BD owns this phone in v2_leads. Check it in the CRM.' : '';
+  return '<span class="pill '+cls+'"'+(tip?' title="'+esc(tip)+'"':'')+'>'+esc(crmLabel(x).replace(' - no BD',' · no BD'))+'</span>';
 }
 
 // ---- drawer ----
@@ -361,7 +410,7 @@ function openDrawer(i){
       transcriptHtml(sd)+
 
       '<div class="sec">CRM</div>'+
-      row('Status', '<span class="pill '+(x.status==='assigned'?'ok':'neu')+'">'+esc(cap(x.status))+'</span>')+
+      row('Status', crmCell(x))+
       row('Captured', fmtDate(x.created_at))+
       row('Staging id', '<span class="sub">'+esc(x.id)+'</span>')+
     '</div>';
@@ -374,10 +423,10 @@ document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeDrawer(); })
 
 // ---- CSV ----
 function exportCSV(){
-  const cols = ['name','phone','status','qualification_verdict','is_nurse','nursing_qualification','current_salary','specialization','specialization_valid','college','college_valid','nursing_council','researched_before','workplace','nurse_check_score','verify_score','verify_verdict','verify_flags','ai_verdict','bot_confidence','bot_quality','language','preferred_time','questions_asked','campaign','adset','ad','captured_at'];
+  const cols = ['name','phone','crm_status','qualification_verdict','is_nurse','nursing_qualification','current_salary','specialization','specialization_valid','college','college_valid','nursing_council','researched_before','workplace','nurse_check_score','verify_score','verify_verdict','verify_flags','ai_verdict','bot_confidence','bot_quality','language','preferred_time','questions_asked','campaign','adset','ad','captured_at'];
   const lines = [cols.join(',')];
   ROWS.forEach(x=>{ const sd=x.source_detail||{}; const act=sd.activity||{};
-    const vals = [x.name,x.phone,x.status,x._q.label,sd.is_nurse,sd.qualification,salaryLabel(sd.current_salary),sd.specialization,sd.specialization_valid,sd.college,sd.college_valid,sd.nursing_council,sd.researched_before,sd.workplace,sd.nurse_check_score,sd.verify_score,sd.verify_verdict,(sd.verify_flags||[]).join('; '),sd.ai_verdict,sd.nurse_confidence,sd.lead_quality,sd.preferred_language,sd.preferred_time,(act.questions_asked||0),(sd.campaign||sd.utm_campaign),(sd.adset||sd.utm_term),(sd.ad||sd.utm_content),x.created_at];
+    const vals = [x.name,x.phone,crmLabel(x),x._q.label,sd.is_nurse,sd.qualification,salaryLabel(sd.current_salary),sd.specialization,sd.specialization_valid,sd.college,sd.college_valid,sd.nursing_council,sd.researched_before,sd.workplace,sd.nurse_check_score,sd.verify_score,sd.verify_verdict,(sd.verify_flags||[]).join('; '),sd.ai_verdict,sd.nurse_confidence,sd.lead_quality,sd.preferred_language,sd.preferred_time,(act.questions_asked||0),(sd.campaign||sd.utm_campaign),(sd.adset||sd.utm_term),(sd.ad||sd.utm_content),x.created_at];
     lines.push(vals.map(v=>{ v=v==null?'':String(v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }).join(','));
   });
   const blob = new Blob([lines.join('\n')],{type:'text/csv'});
