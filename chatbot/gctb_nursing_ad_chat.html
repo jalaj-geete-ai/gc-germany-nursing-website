@@ -265,14 +265,11 @@ const CONFIG = {
     English: "https://www.youtube.com/watch?v=TdfUm2rTdSE",
     Hindi:   "https://www.youtube.com/watch?v=bm0zYCqjijM",
   },
-  // OCRM (Testbook marketing lead sink). Public marketing key, meant for client-side use (CORS *).
-  OCRM: {
-    endpoint: "https://apiocrm.testbook.com/v1/leads/marketing",
-    publicKey: "TUFSS0VUSU5HX0FQSV9LRVk",   // verified working public key
-    product:  "Global Careers",
-    category: "Nurse to Germany",
-    funnel:   "Chatbot",
-  },
+  // OCRM: Testbook's internal marketing lead sink (standard Global Careers contract; only the Funnel differs per page)
+  OCRM_ENDPOINT:   "https://apiocrm.testbook.com/v1/leads/marketing",
+  OCRM_PUBLIC_KEY: "TUFSS0VUSU5HX0FQSV9LRVk",
+  FUNNEL_ID:       "gctb-nursing-chatbot",      // used as fallback campaign
+  FUNNEL_PAGE:     "gctb_nursing_ad_chat",
   DEMO_CLASS_URL: "https://meetpro.club/Germanlanguagedemobytestbook",
   // LLM fallback (Cloudflare Pages Function in functions/api/chat.js). Same-origin; on any error the KB answers.
   LLM_ENDPOINT: "/api/chat",
@@ -875,6 +872,56 @@ function transcriptOf(list){
   }));
 }
 
+/* ── OCRM push: standard Global Careers contract ─────────────────────────
+   Mandatory: Email, Mobile, Product, Category, Funnel. Funnel is the only per-page value.
+   Called twice for a qualified lead: "registered" on name+phone, "qualified" when they pass. */
+async function fireOCRM(userData, isQualified, extra) {
+  try {
+    const p = new URLSearchParams(window.location.search);
+    const stage = isQualified ? 'qualified' : 'registered';
+    const payload = {
+      Email:    userData.phone + "@noemail.gc",
+      Mobile:   "+91" + userData.phone,
+      Product:  "Global Careers",
+      Category: "Nurse to Germany",
+      Funnel:   "Chatbot",
+      name:            userData.name,
+      phone:           userData.phone,
+      phone_with_code: "+91" + userData.phone,
+      nursing_qualification: (window.qualAnswers && qualAnswers.q1) || "",
+      experience_years:      (window.qualAnswers && qualAnswers.q2) || "",
+      german_level:          (window.qualAnswers && qualAnswers.q3) || "",
+      age_group:             (window.qualAnswers && qualAnswers.q4) || "",
+      source:       "global-careers",
+      campaign:     p.get('utm_campaign') || CONFIG.FUNNEL_ID,
+      medium:       p.get('utm_medium')   || "",
+      utm_source:   p.get('utm_source')   || "direct",
+      utm_medium:   p.get('utm_medium')   || "",
+      utm_campaign: p.get('utm_campaign') || CONFIG.FUNNEL_ID,
+      utm_content:  p.get('utm_content')  || "",
+      utm_term:     p.get('utm_term')     || "",
+      page:         CONFIG.FUNNEL_PAGE,
+      landing_url:  window.location.href,
+      referrer:     document.referrer || "",
+      submitted_at: new Date().toISOString(),
+      ...(extra || {}),          // chatbot context (OCRM ignores unknown fields); never overrides the fields above
+    };
+    // re-assert the contract fields so extra context can never change them
+    Object.assign(payload, { Email: userData.phone + "@noemail.gc", Mobile: "+91" + userData.phone, Product: "Global Careers", Category: "Nurse to Germany", Funnel: "Chatbot" });
+    if (isQualified) payload.Qualified = "Qualified";
+    fetch(CONFIG.OCRM_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-PUBLIC-KEY": CONFIG.OCRM_PUBLIC_KEY },
+      body: JSON.stringify(payload),
+      keepalive: true,
+    }).then(async res => {
+      const t = await res.text().catch(()=> "");
+      if (!res.ok) console.warn("[OCRM] HTTP", res.status, stage, t);
+      else console.log("[OCRM] Lead pushed ("+stage+")");
+    }).catch(e => console.warn("[OCRM] fetch error:", e));
+  } catch(e) { console.warn("[OCRM] error:", e); }
+}
+
 function App(){
   const _sv = (()=>{ try{ const o=JSON.parse(localStorage.getItem("gc_chat_state")||"null"); if(o && o.phase && (Date.now()-(o.savedAt||0) < 12*3600*1000)) return o; }catch(e){} return null; })();
   const [msgs, setMsgs] = useState(_sv ? _sv.msgs||[] : []);
@@ -1064,36 +1111,22 @@ function App(){
 
   const utmParams = ()=> gcAttr();
 
-  // PAYLOAD 1 — OCRM marketing lead. Fires for ALL leads on phone capture (canonical GC pattern).
-  const pushToOCRM = (data)=>{
-    const digits = String(data.phone||"").replace(/\D/g,"");
-    const local  = digits.length>=10 ? digits.slice(-10) : digits;
-    const mobile = data.phoneValid ? ("+91"+local) : (String(data.phone||"").trim() || ("+91"+local));
-    const email  = (digits ? ("91"+local) : ("gc"+Date.now())) + "@leads.gcc.testbook.com";
-    const n = nurtureOf(data);
+  // OCRM: "registered" on name+phone (every lead), "qualified" once when the lead passes the nurse check
+  const ocrmQualifiedRef = useRef(!!(_sv && _sv.lead && _sv.lead.ocrmQualified));
+  const pushOCRM = (data, qualified)=>{
+    const phone = String(data.phone||"").replace(/\D/g,"").slice(-10);
+    if(phone.length !== 10) return;                    // contract needs a 10-digit Indian mobile
+    if(qualified){ if(ocrmQualifiedRef.current) return; ocrmQualifiedRef.current = true; setLead((l)=>({ ...l, ocrmQualified:true })); }
+    window.qualAnswers = { q1: data.qualification||"", q2: "", q3: "", q4: "" };   // the chatbot doesn't ask years / German level / age
     const at = utmParams();
-    const body = {
-      Email: email, Mobile: mobile,
-      Product: CONFIG.OCRM.product, Category: CONFIG.OCRM.category, Funnel: CONFIG.OCRM.funnel,
-      Cohort: "Chat bot", Source: "chatbot",
-      Campaign: at.campaign, AdSet: at.adset, Ad: at.ad, CampaignId: at.campaign_id, AdsetId: at.adset_id, AdId: at.ad_id, Placement: at.placement,
-      // extras (OCRM ignores unknown fields, but they help downstream)
-      Name: data.name||"", City: data.city||"", PreferredLanguage: data.language||"",
-      Qualification: data.qualification||"", PreferredTime: data.slot||"",
-      IsNurse: data.nurse||"", Specialization: data.specialization||"", SpecializationValid: data.specializationValid, College: data.college||"", CollegeValid: data.collegeValid, NursingCouncil: data.council||"", LeadQuality: data.leadQuality||"", NurseConfidence: data.nurseConfidence||"",
-      CurrentSalary: data.currentSalary||"", ResearchedBefore: data.researched||"",
-      Workplace: data.workplace||"", NurseCheckScore: (data.checkAns||[]).filter(a=>a.correct).length, VerifyScore: data.verifyScore, VerifyVerdict: data.verifyVerdict||"",
-      PhoneValid: data.phoneValid, PhoneFlag: data.phoneFlag||"",
-      NurtureScore: n.score, NurtureTier: n.tier, LastStage: data.lastStage||"",
-      QuestionsAsked: (data.qCount||0)+(data.hubN||0)+(data.gN||0),
-      GermanyExplored: !!data.gpushed, VideoWatchedPct: data.videoPct||0, VideoCompleted: !!data.videoCompleted,
-      ...at,
-    };
-    try{
-      fetch(CONFIG.OCRM.endpoint, { method:"POST",
-        headers:{ "Content-Type":"application/json", "X-PUBLIC-KEY":CONFIG.OCRM.publicKey },
-        body:JSON.stringify(body), keepalive:true });
-    }catch(e){ /* fire and forget */ }
+    fireOCRM({ name: (data.name||"").trim(), phone }, !!qualified, {
+      Cohort: "Chat bot", lead_source: "chatbot", preferred_language: data.language||"",
+      is_nurse: data.nurse||"", specialization: data.specialization||"", workplace: data.workplace||"", college: data.college||"",
+      nursing_council: data.council||"", current_salary: data.currentSalary||"",
+      verify_verdict: data.verifyVerdict||"", verify_score: (data.verifyScore==null ? "" : data.verifyScore), lead_quality: data.leadQuality||"",
+      ad_campaign: at.campaign||"", ad_adset: at.adset||"", ad_name: at.ad||"", campaign_id: at.campaign_id||"", adset_id: at.adset_id||"", ad_id: at.ad_id||"",
+      placement: at.placement||"", fbclid: at.fbclid||"",
+    });
   };
 
   // build a v2_staging row (mirrors the Germany site's shape; extra fields live in source_detail)
@@ -1160,7 +1193,7 @@ function App(){
     setWerr("");
     const next = { ...lead, name:nm, phone:c.value, phoneValid:true, phoneFlag:null, center:null, capturedAt:new Date().toISOString(), startedAt: new Date().toISOString(), lastStage:"welcome" };
     setLead(next);
-    pushToOCRM(next);                    // OCRM
+    pushOCRM(next, false);               // OCRM: registered
     pixel("Lead", { content_name:"Germany Nursing Chatbot", content_category:"chatbot" });   // CPL: once per new lead
     submitLead(next, "welcome_captured"); // v2_staging insert (guaranteed capture)
     setPhase("chat");                     // straight into the chat (green refreshments screen removed post-event)
@@ -1188,7 +1221,7 @@ function App(){
     }
     const next = { ...lead, phone:c.value, phoneValid:true, phoneFlag:null, capturedAt:new Date().toISOString() };
     me(c.display); setLead(next); setInput(""); setPhoneTries(0);
-    pushToOCRM(next); submitLead(next, "phone_captured");
+    pushOCRM(next, false); submitLead(next, "phone_captured");
     say("Thank you so much! You're in good hands now.", 550);
     setTimeout(()=> say("Which language are you most comfortable chatting in? 👇", 500), 1000);
     queueStage("lang");
@@ -1391,6 +1424,7 @@ function App(){
     const d = withVerify({ ...d0, aiVerdict: ai ? ai.verdict : null, aiReason: ai ? ai.reason : null,
       nonNurseHits: (NON_NURSE_RX.test(v) ? [...(d0.nonNurseHits||[]), v.slice(0,80)] : d0.nonNurseHits), proxy: d0.proxy || PROXY_RX.test(v) });
     setLead((l)=> withVerify({ ...l, aiVerdict:d.aiVerdict, aiReason:d.aiReason, nonNurseHits:d.nonNurseHits, proxy:d.proxy }));
+    if(d.verifyVerdict === "verified") pushOCRM(d, true);   // OCRM: qualified (passed the nurse check)
     setTimeout(()=>{
       if(d.verifyVerdict==="suspect" && !d.reconfirm) askReconfirm();
       else showPlan(d);

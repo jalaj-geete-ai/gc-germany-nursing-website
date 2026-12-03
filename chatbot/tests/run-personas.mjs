@@ -64,7 +64,7 @@ async function run(p) {
       if (req.method() === "POST") return route.fulfill({ status: 201, contentType: "application/json", body: '[{"id":"test-row"}]' });
       return route.fulfill({ status: 204, body: "" });
     }
-    if (u.includes("apiocrm.testbook.com")) { sinks.push("[ocrm POST]"); return route.fulfill({ status: 200, contentType: "application/json", body: "{}" }); }
+    if (u.includes("apiocrm.testbook.com")) { sinks.push("[ocrm POST] " + JSON.stringify({ headers: { "x-public-key": req.headers()["x-public-key"], "content-type": req.headers()["content-type"] }, body: JSON.parse(req.postData() || "{}") })); return route.fulfill({ status: 200, contentType: "application/json", body: "{}" }); }
     if (u.includes("youtube")) return route.fulfill({ status: 200, body: "" });
     return route.continue();
   });
