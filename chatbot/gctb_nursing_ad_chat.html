@@ -1159,6 +1159,9 @@ function App(){
   const supaHeaders = ()=> ({ "Content-Type":"application/json", apikey:CONFIG.SUPABASE.anon, Authorization:"Bearer "+CONFIG.SUPABASE.anon });
   // PAYLOAD 2 → v2_staging: INSERT once at phone-capture (guaranteed capture, even for drop-offs).
   const submitLead = (data, lead_stage)=>{
+    // Ingest rule: a chatbot lead goes to v2_staging only once "Are you a nurse?" is answered.
+    // Visitors who stop at the welcome screen or the language question (often wrong numbers) are not ingested.
+    if(!data || !data.nurse) return;
     if(!CONFIG.SUPABASE || !CONFIG.SUPABASE.url || insertedRef.current) return;
     insertedRef.current = true;
     try{
@@ -1195,7 +1198,7 @@ function App(){
     setLead(next);
     pushOCRM(next, false);               // OCRM: registered
     pixel("Lead", { content_name:"Germany Nursing Chatbot", content_category:"chatbot" });   // CPL: once per new lead
-    submitLead(next, "welcome_captured"); // v2_staging insert (guaranteed capture)
+    // v2_staging row is created when "Are you a nurse?" is answered (pickNurse / demoAnswer), not here
     setPhase("chat");                     // straight into the chat (green refreshments screen removed post-event)
   };
 
@@ -1221,7 +1224,7 @@ function App(){
     }
     const next = { ...lead, phone:c.value, phoneValid:true, phoneFlag:null, capturedAt:new Date().toISOString() };
     me(c.display); setLead(next); setInput(""); setPhoneTries(0);
-    pushOCRM(next, false); submitLead(next, "phone_captured");
+    pushOCRM(next, false);   // staging row comes after the nurse answer
     say("Thank you so much! You're in good hands now.", 550);
     setTimeout(()=> say("Which language are you most comfortable chatting in? 👇", 500), 1000);
     queueStage("lang");
@@ -1251,6 +1254,7 @@ function App(){
 
   const pickNurse = (o, knownQual=null)=>{
     me(o.label); setLead((l)=>({ ...l, nurse:o.key }));
+    submitLead({ ...lead, nurse:o.key }, "nurse_answered");   // first point a chatbot lead is ingested
     if(knownQual && o.key!=="no"){ pickQual(knownQual, true); return; }
     if(o.key==="no"){
       setLead((l)=> withVerify({ ...l, nurse:"no" }));
@@ -1801,6 +1805,7 @@ function App(){
   const closeDemo = ()=> setPhase("chat");
   const demoAnswer = (o)=>{
     setLead((l)=>({ ...l, nurse:o.key }));
+    submitLead({ ...lead, nurse:o.key }, "nurse_answered");
     if(o.key==="no"){
       setLead((l)=>({ ...l, nurseConfidence:"low", leadQuality:"unlikely" }));
       setDemoView("no");
