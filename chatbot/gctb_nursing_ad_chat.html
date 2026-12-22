@@ -1881,7 +1881,7 @@ function App(){
   };
   const callCounsellor = ()=>{
     me(M("Call counsellor","Counsellor से बात"));
-    if(lead.council){ askSlot(); return; }
+    if(lead.council || noCall(lead)){ askSlot(); return; }   // a known non-nurse / family member is not asked "are you a nurse?" again
     bookRef.current = true;
     say(M("Love it! Quick check so our counsellor can help you best — are you a nurse, or studying nursing? 👇","बढ़िया! बस एक quick check ताकि counsellor सही मदद कर सकें — क्या आप nurse हैं, या nursing पढ़ रही हैं? 👇"), 500);
     queueStage("nurse");
