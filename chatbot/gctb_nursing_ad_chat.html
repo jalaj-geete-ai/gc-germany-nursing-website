@@ -195,6 +195,8 @@
   .welcome input:focus{ border-color:var(--wa-accent); box-shadow:0 0 0 3px rgba(0,168,132,.14); }
   .welcome .phonewrap{ display:flex; align-items:center; gap:8px; }
   .welcome .phonewrap .cc{ padding:13px 12px; border-radius:11px; background:#F0F2F5; color:#54656f; font-weight:700; font-size:15px; flex:0 0 auto; }
+  .welcome .wphint{ color:#667781; font-size:11.5px; margin:-2px 0 7px; min-height:15px; text-align:left; line-height:1.35; }
+  .welcome .wphint.warn{ color:#9a5b00; font-weight:600; }
   .welcome .werr{ color:var(--warn); font-size:12px; margin:-2px 0 7px; min-height:15px; text-align:left; }
   .welcome .go{ width:100%; padding:14px; border:none; border-radius:11px; background:var(--wa-accent); color:#fff; font-weight:800; font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 8px 18px rgba(0,168,132,.35); }
   .welcome .go:hover{ filter:brightness(1.05); } .welcome .go:active{ transform:scale(.98); } .welcome .go:disabled{ opacity:.5; cursor:not-allowed; box-shadow:none; }
@@ -1965,7 +1967,7 @@ function App(){
 
   // the text box is always there (like WhatsApp): buttons are a shortcut, typing always works
   const showInput = !["greet","start","done","checkwait"].includes(stage);
-  const placeholder = stage==="name" ? "Type your name" : stage==="phone" ? "Your mobile number" : stage==="workplace" ? M("Hospital name, ward…","Hospital का नाम, ward…") : stage==="specialization" ? M("Type your specialization","अपनी specialization type करें") : stage==="college" ? M("Type your college name","अपने college का नाम type करें") : stage==="researched" ? M("Type what you've found…","जो पता चला, type कीजिए…") : MIDFLOW.has(stage) || ["country","slot","gpush","video_lang","video_feedback","book_offer","nudge"].includes(stage) ? M("Tap an option or type…","Option चुनें या type करें…") : M("Ask Jhanvi anything","झांवी से कुछ भी पूछें");
+  const placeholder = stage==="name" ? "Type your name" : stage==="phone" ? "10-digit number (without 91)" : stage==="workplace" ? M("Hospital name, ward…","Hospital का नाम, ward…") : stage==="specialization" ? M("Type your specialization","अपनी specialization type करें") : stage==="college" ? M("Type your college name","अपने college का नाम type करें") : stage==="researched" ? M("Type what you've found…","जो पता चला, type कीजिए…") : MIDFLOW.has(stage) || ["country","slot","gpush","video_lang","video_feedback","book_offer","nudge"].includes(stage) ? M("Tap an option or type…","Option चुनें या type करें…") : M("Ask Jhanvi anything","झांवी से कुछ भी पूछें");
 
   // show Jhanvi's face only on the last bot message of a run
   const lastBot = (i)=> msgs[i].from==="bot" && (!msgs[i+1] || msgs[i+1].from!=="bot") && !typing;
@@ -1997,10 +1999,11 @@ function App(){
             </div>
             <div className="field"><input value={wname} onChange={(e)=>setWname(e.target.value)} placeholder="Your full name" maxLength={60} autoFocus /></div>
             <div className="field phonewrap">
-              <span className="cc">+91</span>
-              <input value={wphone} onChange={(e)=>setWphone(e.target.value.replace(/[^0-9]/g,""))} onKeyDown={(e)=>e.key==="Enter"&&submitWelcome()} inputMode="numeric" maxLength={10} placeholder="10-digit mobile number" style={{ flex:1 }} />
+              <span className="cc">🇮🇳 +91</span>
+              <input value={wphone} onChange={(e)=>setWphone(e.target.value.replace(/[^0-9]/g,""))} onKeyDown={(e)=>e.key==="Enter"&&submitWelcome()} inputMode="numeric" maxLength={10} placeholder="10-digit mobile number" aria-describedby="wphint" style={{ flex:1 }} />
             </div>
-            <div className="werr">{werr}</div>
+            {werr ? <div className="werr">{werr}</div>
+              : <div id="wphint" className={"wphint"+(/^91/.test(wphone)?" warn":"")}>{/^91/.test(wphone) ? "Starts with 91? Please check you didn't type the country code again. +91 is already added." : "+91 is already added. Type only your 10-digit mobile number, without 91 or 0."}</div>}
             <button className="go" onClick={submitWelcome} disabled={!wname.trim() || wphone.length<10}>Ask Jhanvi now <span>→</span></button>
             <div className="wfine">For GNM / B.Sc nurses & final-year students · 🔒 private</div>
           </div>
