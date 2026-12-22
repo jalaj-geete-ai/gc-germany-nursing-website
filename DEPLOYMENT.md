@@ -1,4 +1,4 @@
-# Deployment Guide — Global Careers by Testbook
+# Deployment Guide — Testbook Global
 
 ## Overview
 

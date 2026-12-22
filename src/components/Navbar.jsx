@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useLeadForm } from './LeadFormContext';
-import logo from '../assets/brand/logo.jpg';
+import logo from '../assets/brand/testbook-global-logo.png';
 
 const links = [
   { to: '/',                label: 'Home' },
@@ -32,7 +32,7 @@ export default function Navbar() {
 
         {/* Logo */}
         <Link to="/" className="navbar-logo">
-          <img src={logo} alt="Global Careers by Testbook" className="navbar-logo-img" />
+          <img src={logo} alt="Testbook Global" className="navbar-logo-img tbg" />
         </Link>
 
         {/* Desktop tabs */}

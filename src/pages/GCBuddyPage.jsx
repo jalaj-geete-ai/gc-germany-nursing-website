@@ -60,7 +60,7 @@ function DashboardMockup() {
           <span className="gcb-de-badge">DE</span>
           <div>
             <strong>GC Buddy</strong>
-            <span>by Global Careers × Testbook</span>
+            <span>by Testbook Global</span>
           </div>
         </div>
         <nav className="gcb-sidenav">

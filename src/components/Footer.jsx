@@ -1,12 +1,12 @@
 import { Link } from 'react-router-dom';
-import logo from '../assets/brand/logo.jpg';
+import logo from '../assets/brand/testbook-global-logo.png';
 
 export default function Footer() {
   return (
     <footer className="footer">
       <div className="container footer-top">
         <div className="footer-brand">
-          <img src={logo} alt="Global Careers by Testbook" className="footer-logo-img" />
+          <img src={logo} alt="Testbook Global" className="footer-logo-img tbg" />
           <p className="footer-tag">
             Helping Indian nurses build trusted, well-paid careers in Germany — with language
             training, visa support, and a soft landing on the other side.
@@ -35,7 +35,7 @@ export default function Footer() {
       </div>
 
       <div className="container footer-bottom">
-        <span>© {new Date().getFullYear()} Global Careers by Testbook. All rights reserved.</span>
+        <span>© {new Date().getFullYear()} Testbook Global. All rights reserved.</span>
       </div>
     </footer>
   );

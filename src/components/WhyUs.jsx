@@ -33,8 +33,8 @@ export default function WhyUs() {
             </div>
             <p className="why-trust-note">RAL-aligned fair recruitment · NSDC-aligned training · Goethe-recognised partners</p>
             <div className="why-trust-photos">
-              <img src={images.trust1} alt="Nurse placed through Global Careers" />
-              <img src={images.trust2} alt="Nurse placed through Global Careers" />
+              <img src={images.trust1} alt="Nurse placed through Testbook Global" />
+              <img src={images.trust2} alt="Nurse placed through Testbook Global" />
               <span>Real nurses. Real placements.</span>
             </div>
           </div>

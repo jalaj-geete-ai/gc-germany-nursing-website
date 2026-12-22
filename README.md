@@ -1,4 +1,4 @@
-# Global Careers by Testbook — Germany Nursing Program
+# Testbook Global — Germany Nursing Program
 
 Marketing & lead-generation website for the Germany Nursing Program by Testbook.
 
@@ -18,7 +18,7 @@ Marketing & lead-generation website for the Germany Nursing Program by Testbook.
 |---|---|---|
 | `/` | `Home` | Main landing page |
 | `/life-in-germany` | `LifeInGermany` | Life & cost of living |
-| `/about` | `About` | About Global Careers & Testbook |
+| `/about` | `About` | About Testbook Global & Testbook |
 | `/faqs` | `FAQs` | Categorised FAQ with jump nav |
 | `/gc-buddy` | `GCBuddyPage` | AI preparation platform |
 | `/terms` | `Terms` | Terms & Conditions |
