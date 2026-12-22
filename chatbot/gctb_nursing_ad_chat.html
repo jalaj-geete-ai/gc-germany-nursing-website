@@ -737,6 +737,7 @@ function scoreNurse(d){
   if(d.council==="registered") sc += 2;
   else if(d.council==="studying") sc += (d.nurse==="student" ? 1 : -1);
   else if(d.council==="none") sc -= 3;
+  // "unregistered": neutral
   const conf = sc>=4 ? "high" : (sc>=2 ? "medium" : "low");
   const quality = conf==="high" ? "genuine" : (conf==="medium" ? "review" : "unlikely");
   return { conf, quality, score:sc };
@@ -795,7 +796,7 @@ function verifyOf(d){
   const ch = d.checkAns||[]; ch.forEach(a=>{ if(a.correct) s += 22; else if(a.unsure) flags.push("check_unsure"); else { s -= 12; flags.push("check_wrong"); } });
   if(d.workplace!=null && d.workplaceValid!==null){ if(d.workplaceValid && d.workplaceVague){ s += 3; flags.push("workplace_vague"); } else if(d.workplaceValid) s += 15; else { s -= 15; flags.push("workplace_not_health"); } }
   if(d.college){ if(isNursingCollege(d.college)) s += 10; else if(d.collegeValid) s += 3; else { s -= 5; flags.push("college_unclear"); } }
-  if(d.council==="registered") s += 10; else if(d.council==="studying") s += (d.nurse==="student" ? 6 : -5); else if(d.council==="none"){ s -= 40; flags.push("council_none"); }
+  if(d.council==="registered") s += 10; else if(d.council==="studying") s += (d.nurse==="student" ? 6 : -5); else if(d.council==="unregistered") flags.push("not_registered"); else if(d.council==="none"){ s -= 40; flags.push("council_none"); }
   const hits = (d.nonNurseHits||[]).length;
   if(hits){ s -= 45; flags.push("said_non_nurse_things"); }
   if(d.reconfirm==="nurse" && hits > (d.reconfirmHitN||0)) flags.push("contradicted_after_reconfirm");
@@ -932,6 +933,7 @@ function App(){
   const [demoView, setDemoView] = useState("ask");   // video-call screen sub-view: ask | ok | no
   const [cmpSel, setCmpSel] = useState(["germany"]); // countries picked to compare (Germany always first)
   const bookRef = useRef(false);
+  const quizForBookRef = useRef(false);   // the nursing round was started because they asked for a call
   const [input, setInput] = useState("");
   const [lead, setLead] = useState(_sv ? _sv.lead||{} : {});
   const [phoneTries, setPhoneTries] = useState(0);
@@ -1180,7 +1182,13 @@ function App(){
   // ── language + KB-answer helpers ──
   const LANG = lead.lang || "en";
   const M = (en, hi)=> LANG==="hi" ? hi : en;                        // scripted message
-  const A = (e)=> String((LANG==="hi" && HI[e.id]) ? HI[e.id] : e.a).replace(/(?!\u{1F447})[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]\uFE0F?/gu,"").replace(/\s+([.!?,])/g,"$1").replace(/\s{2,}/g," ").trim();   // KB answer (Hindi if available), emoji-light
+  const A = (e)=> dropCallPromise(String((LANG==="hi" && HI[e.id]) ? HI[e.id] : e.a).replace(/(?!\u{1F447})[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]\uFE0F?/gu,"").replace(/\s+([.!?,])/g,"$1").replace(/\s{2,}/g," ").trim());   // KB answer (Hindi if available), emoji-light
+  // non-nurses and family members get no counsellor-call promise: drop those sentences (keep the answer if nothing else is left)
+  const dropCallPromise = (t)=>{
+    if(!noCall(lead)) return t;
+    const parts = t.match(/[^.!?।]+[.!?।]*/g) || [t], kept = parts.filter(x=>!/counsel/i.test(x));
+    return kept.length ? kept.join("").trim() : t;
+  };
   const cName = (k)=> M(CO(k).name.en, CO(k).name.hi);
 
   // welcome screen submit: validate name + 10-digit number, CAPTURE the lead, then show the green success screen
@@ -1253,6 +1261,17 @@ function App(){
   };
 
   const pickNurse = (o, knownQual=null)=>{
+    if(o.key==="family"){
+      // asking for someone else → proxy: no counsellor call for them (the nurse books her own), auto-blocked from BDs
+      me(o.label);
+      const d = withVerify({ ...lead, nurse:"no", proxy:true });
+      setLead((l)=> withVerify({ ...l, nurse:"no", proxy:true }));
+      submitLead(d, "nurse_answered");
+      bookRef.current = false;
+      say(M("That's so caring of you! Our counsellor calls are for the nurse herself, so the best step is to share this chat with her — she can check her own eligibility and book a call in 2 minutes. Meanwhile, ask me anything and I'll explain it simply so you can guide her. 👇",
+            "आप कितना ध्यान रखते हैं! Counsellor calls nurse के लिए खुद होती हैं, इसलिए सबसे अच्छा है कि यह chat उनके साथ share कर दीजिए — वो 2 मिनट में अपनी eligibility check करके call book कर सकती हैं। तब तक कुछ भी पूछिए, मैं आसान भाषा में समझा दूँगी ताकि आप उन्हें guide कर सकें। 👇"), 700);
+      queueStage("hub"); return;
+    }
     me(o.label); setLead((l)=>({ ...l, nurse:o.key }));
     submitLead({ ...lead, nurse:o.key }, "nurse_answered");   // first point a chatbot lead is ingested
     if(knownQual && o.key!=="no"){ pickQual(knownQual, true); return; }
@@ -1314,10 +1333,29 @@ function App(){
         : unsure ? M(`No worries — it's "${right}".`, `कोई बात नहीं — सही जवाब है "${right}"।`)
         : M(`Close! It's "${right}" — no worries.`, `लगभग! सही जवाब है "${right}" — कोई बात नहीं।`), 450);
     if(i===0){ setTimeout(()=> askCheck(1), 1000); return; }
-    const nRight = [...(lead.checkAns||[]).filter(a=>a.id!==c.id), ans].filter(a=>a.correct).length;
+    const all = [...(lead.checkAns||[]).filter(a=>a.id!==c.id), ans];
+    const nRight = all.filter(a=>a.correct).length;
+    if(i===1 && all.length===2 && nRight===1){
+      // one of two not right: one more question before deciding
+      const used = (checkQsRef.current || lead.checkQs || []).map(q=>q.id);
+      const extra = NURSE_CHECK.filter(q=>!used.includes(q.id)).sort(()=>Math.random()-0.5)[0];
+      if(extra){
+        const qs = [...(checkQsRef.current || lead.checkQs || []), { id:extra.id, order:[0,1,2].sort(()=>Math.random()-0.5) }];
+        checkQsRef.current = qs; setLead((l)=>({ ...l, checkQs:qs }));
+        setTimeout(()=> say(M("One more quick one and we're done!","बस एक और छोटा सवाल!"), 500), 900);
+        setTimeout(()=> askCheck(2), 1900); return;
+      }
+    }
+    if(quizForBookRef.current){
+      // they asked for a call before the nursing round: round done → straight to the time slot
+      quizForBookRef.current = false; bookRef.current = false;
+      setLead((l)=> withVerify({ ...l, checkAns:all }));
+      setTimeout(()=> askSlot({ ...lead, checkAns:all }), 1100); return;
+    }
     const student = lead.nurse==="student";
     setTimeout(()=> say(
-      (nRight===2 ? M("2 out of 2 — you clearly know your basics! ","2 में से 2 — आपके basics एकदम पक्के हैं! ") : M("Thanks! ","शुक्रिया! ")) +
+      (nRight===2 && all.length===2 ? M("2 out of 2 — you clearly know your basics! ","2 में से 2 — आपके basics एकदम पक्के हैं! ")
+       : nRight>=2 ? M(`${nRight} out of ${all.length} — nice! `,`${all.length} में से ${nRight} — बढ़िया! `) : M("Thanks! ","शुक्रिया! ")) +
       (student ? M("Where are you doing your clinical posting right now? Hospital name and ward, please (e.g. \"District Hospital Jaipur, Medical ward\").",
                    "अभी आपकी clinical posting कहाँ चल रही है? Hospital का नाम और ward बताइए (जैसे \"District Hospital Jaipur, Medical ward\")।")
                : M("Where are you working right now? Hospital name and ward/department, please (e.g. \"AIIMS Delhi, Medical ICU\"). If you're not working currently, just say so.",
@@ -1368,6 +1406,10 @@ function App(){
   const pickCouncil = (o)=>{
     me(o.label);
     setLead((l)=>{ const d={ ...l, council:o.key }; const q=scoreNurse(d); return withVerify({ ...d, nurseConfidence:q.conf, leadQuality:q.quality }); });
+    if(o.key==="none" && (lead.nurse==="nurse" || lead.nurse==="student") && !lead.reconfirmAsked){
+      // they said they're a nurse earlier; this tap often just means "not registered" -> ask, don't assume
+      askReconfirm(); return;
+    }
     if(o.key==="none"){
       setLead((l)=> withVerify({ ...l, nurse:"no" }));
       say(M("Thanks for telling me honestly! The Germany path is only for registered nurses and final-year nursing students, so our counsellor calls are for them. But ask me anything you're curious about 👇",
@@ -1451,7 +1493,8 @@ function App(){
       queueStage("hub"); return;
     }
     if(k==="proxy"){ setLead((l)=> withVerify({ ...l, proxy:true, reconfirm:"proxy" })); pickNotNurse(true); return; }
-    setLead((l)=> withVerify({ ...l, reconfirm:"nurse", reconfirmHitN:(l.nonNurseHits||[]).length, nurse:(k==="student"?"student":l.nurse==="no"?"nurse":l.nurse) }));
+    setLead((l)=> withVerify({ ...l, reconfirm:"nurse", reconfirmHitN:(l.nonNurseHits||[]).length, nurse:(k==="student"?"student":l.nurse==="no"?"nurse":l.nurse),
+      council:(l.council==="none" ? (k==="student" ? "studying" : "unregistered") : l.council) }));
     say(M("Thank you! I've noted that for your counsellor.","शुक्रिया! मैंने counsellor के लिए note कर लिया है।"), 500);
     setTimeout(()=> showPlan(lead), 900);
   };
@@ -1604,7 +1647,11 @@ function App(){
   const counsellorAnswer = (v)=>{
     setLead((l)=>{ const ql=[...(l.qList||[])]; if(ql.length) ql[ql.length-1] = { ...ql[ql.length-1], topic:"for_counsellor" };
       return { ...l, question:v, qList:ql, counsellorQs:[...(l.counsellorQs||[]), v.slice(0,160)].slice(-10), genericN:(l.genericN||0)+1 }; });
-    if(NON_NURSE_RX.test(v||"") || lead.verifyVerdict==="not_nurse" || (lead.nurse==="no" && !lead.proxy)){
+    // family members: an explicit call request gets the "share this chat with her" answer once; other questions the neutral reply
+    if(noCall(lead) && (lead.proxy || lead.verifyVerdict==="proxy") && /(call|baat|talk|speak|counsel|contact|phone|book)/i.test(v||"") && !lead.proxyCallAsked){
+      setLead((l)=>({ ...l, proxyCallAsked:true })); askSlot(); return;
+    }
+    if(NON_NURSE_RX.test(v||"") || noCall(lead)){
       const NN = [
         ["Thank you for asking! I've noted your question. Just so you know, this Germany program and our counsellor calls are only for nurses and nursing students.","पूछने के लिए शुक्रिया! मैंने आपका सवाल note कर लिया है। बस इतना बता दूँ — यह Germany program और counsellor calls सिर्फ़ nurses और nursing students के लिए हैं।"],
         ["Noted! Honestly, I can only properly help with the nursing route to Germany, so I don't want to give you a half answer.","Note कर लिया! सच कहूँ तो मैं सिर्फ़ nursing वाले Germany route में ही सही मदद कर सकती हूँ, आधा-अधूरा जवाब नहीं देना चाहती।"],
@@ -1622,8 +1669,7 @@ function App(){
     }
     // they're asking for the call itself: no "noted", just say yes and show the times
     if(/(call|baat|talk|speak|counsel|contact|phone|book)/i.test(v||"")){
-      say(M("Of course! Pick a time that suits you and our counsellor will call you 👇","ज़रूर! अपना सुविधाजनक समय चुनिए, counsellor आपको call करेंगे 👇"), 600);
-      queueStage("slot"); return;
+      offerSlot("Of course! Pick a time that suits you and our counsellor will call you 👇","ज़रूर! अपना सुविधाजनक समय चुनिए, counsellor आपको call करेंगे 👇", 600); return;
     }
     if((lead.genericN||0) === 3){
       say(M("I've got all your questions saved for the counsellor. Meanwhile, I can show you a few things right now: tap Salary, PR & family, or watch the short video below.",
@@ -1637,12 +1683,10 @@ function App(){
         ["Got it, saved for your call. You're asking all the right questions — the counsellor will love this 👇","समझ गई, call के लिए save कर लिया। आप बिल्कुल सही सवाल पूछ रही हैं 👇"],
       ];
       const r = R[((lead.genericN||1)-1) % R.length];
-      say(M(r[0], r[1]));
-      queueStage("slot"); return;
+      offerSlot(r[0], r[1]); return;
     }
-    say(M("That's a really good question, and our counsellors can answer it properly for your exact profile — they help nurses with exactly this every day. I've noted it for them. When would be a good time for a quick free call? 👇",
-          "यह बहुत अच्छा सवाल है, और हमारे counsellors आपकी profile के हिसाब से इसका सही जवाब दे सकते हैं — वो रोज़ nurses की इसी में मदद करते हैं। मैंने इसे उनके लिए note कर लिया है। आपसे free call के लिए कौन-सा समय ठीक रहेगा? 👇"));
-    queueStage("slot");
+    offerSlot("That's a really good question, and our counsellors can answer it properly for your exact profile — they help nurses with exactly this every day. I've noted it for them. When would be a good time for a quick free call? 👇",
+          "यह बहुत अच्छा सवाल है, और हमारे counsellors आपकी profile के हिसाब से इसका सही जवाब दे सकते हैं — वो रोज़ nurses की इसी में मदद करते हैं। मैंने इसे उनके लिए note कर लिया है। आपसे free call के लिए कौन-सा समय ठीक रहेगा? 👇");
   };
 
   const afterLLM = (j)=>{
@@ -1726,6 +1770,7 @@ function App(){
       case "salary": { const k = parseSalary(v); return k ? t(()=> pickSalary(SALARY_OPTS.find(o=>o.key===k))) : false; }
       case "council": {
         if(/(not a nurse|just exploring)/.test(x)) return t(()=> pickCouncil({ key:"none", label:"" }));
+        if(lead.nurse!=="student" && /(not registered|unregistered|no registration|registered nahi|registration nahi|abhi nahi|not yet|applied|pending|in process)/.test(x)) return t(()=> pickCouncil({ key:"unregistered", label:"" }));
         if(/(final year|not yet|applied|pending|in process|abhi nahi|studying)/.test(x)) return t(()=> pickCouncil({ key:"studying", label:"" }));
         if(!NO_RX.test(x) && /(state|\binc\b|indian nursing|registered|registration|council|\d{3,})/.test(x) || YES_RX.test(x)) return t(()=> pickCouncil({ key:"registered", label:"" }));
         return false; }
@@ -1788,12 +1833,33 @@ function App(){
     say(M(lead0[0]+" "+back[0], lead0[1]+" "+back[1]));
   };
 
-  const askSlot = ()=>{
-    if(lead.verifyVerdict==="not_nurse" || (lead.nurse==="no" && !lead.proxy)){
-      say(M("Our counsellor calls are only for nurses and nursing students, so I can't book one here — but I'm happy to answer anything you'd like to know!","हमारी counsellor calls सिर्फ़ nurses और nursing students के लिए हैं, इसलिए मैं यहाँ book नहीं कर सकती — पर जो भी जानना हो, खुशी से बताऊँगी!"));
-      setStage(lead.gpushed ? "ghub" : "hub"); return;
+  // who may book a counsellor call, and what still has to happen first (see chatbot screening, CRMV2 sql/chatbot_screen.sql)
+  const quizDone = (d)=> (d.checkAns||[]).length >= 2;
+  const noCall = (d)=> d.nurse==="no" || d.proxy || d.verifyVerdict==="not_nurse" || d.verifyVerdict==="proxy";
+  const canBook = (d)=> !noCall(d) && (d.nurse==="nurse" || d.nurse==="student") && quizDone(d);
+  const askSlot = (d0)=>{
+    const d = (d0 && d0.nurse!==undefined) ? d0 : lead;
+    if(noCall(d)){
+      say(d.proxy || d.verifyVerdict==="proxy"
+        ? M("I can book a counsellor call only for the nurse herself — please share this chat with her so she can check her eligibility and pick a time. Meanwhile, here's what you can explore together 👇","मैं counsellor call सिर्फ़ nurse के लिए खुद book कर सकती हूँ — यह chat उनके साथ share कर दीजिए ताकि वो अपनी eligibility check करके समय चुन सकें। तब तक आप साथ में यह देख सकते हैं 👇")
+        : M("Our counsellor calls are only for nurses and nursing students, so I can't book one here. But you can still explore everything — tap below 👇","हमारी counsellor calls सिर्फ़ nurses और nursing students के लिए हैं, इसलिए मैं यहाँ book नहीं कर सकती। पर आप सब कुछ देख सकते हैं — नीचे tap कीजिए 👇"));
+      setLead((l)=>({ ...l, gpushed:true })); setStage("ghub"); return;
+    }
+    if(d.nurse!=="nurse" && d.nurse!=="student"){
+      bookRef.current = true;
+      say(M("Happy to set that up! Quick check first so our counsellor can help you best — are you a nurse, or studying nursing? 👇","ज़रूर! बस एक quick check ताकि counsellor सही मदद कर सकें — क्या आप nurse हैं, या nursing पढ़ रही हैं? 👇"), 500);
+      queueStage("nurse"); return;
+    }
+    if(!quizDone(d)){
+      bookRef.current = true; quizForBookRef.current = true;
+      say(M("Happy to book it! Before I do — 2 quick nursing questions, just tap your answer. It takes 20 seconds and helps our counsellor prepare for your call.","ज़रूर book करूँगी! उससे पहले — 2 छोटे nursing सवाल, बस answer tap कीजिए। 20 seconds लगेंगे और इससे counsellor आपकी call की तैयारी कर पाएँगे।"), 500);
+      if(d.qualification){ const qs = makeCheck(); checkQsRef.current = qs; setLead((l)=>({ ...l, checkQs:qs, checkIdx:0, checkAns:[] })); setTimeout(()=> askCheck(0), 1300); }
+      else { setTimeout(()=> say(M("Which nursing qualification do you have? 👇","आपकी nursing qualification क्या है? 👇"), 400), 900); queueStage("qual"); }
+      return;
     }
     say(M("Of course! When would be a good time for our counsellor to call you?","ज़रूर! Counsellor आपको किस समय call करें?")); setStage("slot"); };
+  // "pick a time below" replies: only when booking is allowed right now, otherwise go through the gate
+  const offerSlot = (en, hi, delay)=>{ if(!canBook(lead)){ askSlot(); return; } say(M(en, hi), delay); queueStage("slot"); };
   // Camera icon → opens the demo German class on its own full screen (a video-call style screen)
   const openDemo = ()=>{
     setMenuOpen(false);
@@ -1889,7 +1955,7 @@ function App(){
           <div className="wava"><img src={AVATAR} alt="Jhanvi" /><span className="wonline"></span></div>
           <h2>Chat with Jhanvi</h2>
           <p className="wrole"><span className="dot"></span> Testbook Global · Germany Nursing</p>
-          <p className="sub">Earn <span className="hl">₹2–2.5 lakh/month</span> as a nurse in Germany — no IELTS. Share your details for a free eligibility check. 👩‍⚕️🇩🇪</p>
+          <p className="sub"><b>For registered nurses (GNM / B.Sc Nursing) and final-year nursing students.</b> Earn <span className="hl">₹2–2.5 lakh/month</span> as a nurse in Germany — no IELTS. Share your details for a free eligibility check. 👩‍⚕️🇩🇪</p>
           <div className="card2">
             <div className="field"><input value={wname} onChange={(e)=>setWname(e.target.value)} placeholder="Your full name" maxLength={60} autoFocus /></div>
             <div className="field phonewrap">
@@ -2020,7 +2086,7 @@ function App(){
 
         {stage==="nurse" && (
           <div className="opts one">
-            {[{key:"nurse",label:M("Yes, I am a nurse","हाँ, मैं nurse हूँ")},{key:"student",label:M("Final-year student","Final year student")},{key:"no",label:M("No","नहीं")}].map((o)=>
+            {[{key:"nurse",label:M("Yes, I am a nurse","हाँ, मैं nurse हूँ")},{key:"student",label:M("Final-year student","Final year student")},{key:"family",label:M("Asking for a family member","Family member के लिए पूछ रहा/रही हूँ")},{key:"no",label:M("No","नहीं")}].map((o)=>
               <button key={o.key} className="opt" onClick={()=>pickNurse(o)}>{o.label}</button>)}
           </div>
         )}
@@ -2071,7 +2137,8 @@ function App(){
           <div className="opts">
             {[{key:"registered",label:M("Indian Nursing Council","Indian Nursing Council")},
               {key:"registered",label:M("My State Nursing Council","मेरी State Nursing Council")},
-              {key:"studying",label:M("Final year — not registered yet","Final year — अभी registered नहीं")},
+              ...(lead.nurse!=="student" ? [{key:"unregistered",label:M("Nurse, but not registered yet","Nurse हूँ, पर अभी registered नहीं")}] : []),
+              ...(lead.nurse!=="nurse" ? [{key:"studying",label:M("Final year — not registered yet","Final year — अभी registered नहीं")}] : []),
               {key:"none",label:M("Not a nurse / just exploring","Nurse नहीं / बस देख रही हूँ"),full:true}].map((o,i)=>
               <button key={i} className={"opt"+(o.full?" full":"")} onClick={()=>pickCouncil(o)}>{o.label}</button>)}
           </div>

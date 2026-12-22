@@ -59,6 +59,7 @@ export function makeAudience(n = 100, seed = 20261128) {
       if (chance(0.2)) steps.push(t(pick(SIDE_Q)));                        // side question in the nursing round
       const knows = seg === "fake" ? (chance(0.35) ? "right" : chance(0.5) ? "wrong" : "unsure") : chance(0.85) ? "right" : "unsure";
       steps.push(q(knows), q(seg === "fake" ? (chance(0.3) ? "right" : "wrong") : chance(0.8) ? "right" : "unsure"));
+      steps.push({ check: seg === "fake" ? (chance(0.4) ? "right" : "wrong") : "right", ifStage: "check" });   // 3rd question, only if asked
       steps.push(t(seg === "fake" ? pick(FAKE_WORK) : seg === "student" ? pick(STUDENT_POSTINGS) : chance(0.12) ? "not working currently, career gap" : pick(HOSPITALS)));
       steps.push(t(seg === "fake" ? pick(FAKE_COLLEGE) : pick(COLLEGES)));
       if (seg === "student") steps.push(typer ? t("final year, not registered yet") : c(L("Final year — not registered yet", "Final year — अभी registered नहीं")));

@@ -1,6 +1,7 @@
 // Realistic personas from a Meta/Google "Germany nursing" ad (v5 flow).
 // Steps: click a button by visible text, type free text, or answer the nursing round by role.
 const c = (click) => ({ click }), t = (type) => ({ type }), q = (check) => ({ check });
+const q3 = (check) => ({ check, ifStage: "check" });   // 3rd nursing question: asked only when one of the first two was not right
 
 export const PERSONAS = [
   { name: "genuine_gnm_hindi", desc: "Real GNM staff nurse, private hospital, Rajasthan, chats in Hindi/Hinglish",
@@ -21,14 +22,14 @@ export const PERSONAS = [
 
   { name: "smart_fake_nurse", desc: "Non-nurse who guesses chips, types 'ICU' and a real college name",
     name_input: "Aman Singh",
-    steps: [c("English"), c("Yes, I am a nurse"), c("B.Sc Nursing"), q("right"), q("wrong"),
+    steps: [c("English"), c("Yes, I am a nurse"), c("B.Sc Nursing"), q("right"), q("wrong"), q3("right"),
       t("hospital"), t("AIIMS college"), c("Indian Nursing Council"), c("₹20,000 – ₹35,000"), t("yes"),
       c("I'm a qualified nurse"), c("Germany"),
       t("how much salary"), t("ok when will i get the job")] },
 
   { name: "bsc_student_skeptic", desc: "Final-year B.Sc student, seniors warned her about agents, comparing UK",
     name_input: "Ananya Thomas",
-    steps: [c("English"), c("Final-year student"), c("B.Sc Nursing"), q("right"), q("unsure"),
+    steps: [c("English"), c("Final-year student"), c("B.Sc Nursing"), q("right"), q("unsure"), q3("right"),
       t("internship at govt medical college hospital kottayam, OT"), t("Government College of Nursing Kottayam"),
       c("Final year — not registered yet"), c("Below ₹20,000"), t("my seniors said agents take 5 lakh and cheat people"),
       c("UK"), c("Compare countries"), c("Ireland"), c("Canada"), c("Compare now"),

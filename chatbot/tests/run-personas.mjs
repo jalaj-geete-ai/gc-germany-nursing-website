@@ -89,6 +89,8 @@ async function run(p) {
       const btn = page.locator("button.opt").filter({ hasText: s2.click }).first();
       if (await btn.count()) await btn.click();
     } else if (step.check) {
+      // optional step (the 3rd question only comes after one answer that was not right)
+      if (step.ifStage && (await page.evaluate(() => window.__stage)) !== step.ifStage) continue;
       // answer the randomised nursing round by role: right / wrong / unsure
       const label = await page.evaluate((mode) => {
         const l = window.__lead || {}, c = (l.checkQs || [])[l.checkIdx || 0], bank = window.__nurseCheck || [];
