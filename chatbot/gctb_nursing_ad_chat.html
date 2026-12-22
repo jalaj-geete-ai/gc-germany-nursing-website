@@ -171,32 +171,53 @@
   .send:active{ transform:scale(.92); } .send:disabled{ opacity:.55; cursor:not-allowed; }
   .privacy{ text-align:center; font-size:11px; color:var(--wa-sub); padding:10px 14px; line-height:1.6; }
 
-  /* ad landing */
-  .welcome{ position:absolute; inset:0; z-index:40; display:flex; flex-direction:column; align-items:center; justify-content:center;
-    text-align:center; padding:26px 22px calc(26px + env(safe-area-inset-bottom)); overflow-y:auto;
-    background:linear-gradient(165deg,#0a6b5f 0%,#064039 100%); color:#fff; }
-  .welcome h2{ font-size:23px; font-weight:800; margin:0 0 5px; line-height:1.28; max-width:360px; }
+  /* ad landing (home screen) */
+  .welcome{ position:absolute; inset:0; z-index:40; display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
+    text-align:center; padding:14px 18px calc(22px + env(safe-area-inset-bottom)); overflow-y:auto;
+    background:radial-gradient(120% 60% at 50% 0%,#0d8a79 0%,#0a6b5f 45%,#053a33 100%); color:#fff; }
+  .welcome > *{ width:100%; max-width:380px; flex:0 0 auto; }
+  .welcome .wtop{ display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+  .welcome .wlogo{ background:#fff; border-radius:14px; padding:6px 10px; box-shadow:0 6px 16px rgba(0,0,0,.22); display:inline-flex; }
+  .welcome .wlogo img{ height:36px; width:auto; display:block; }
+  .welcome .wlive{ font-size:11.5px; font-weight:700; color:#d9fbe9; background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.18); padding:6px 10px; border-radius:999px; display:inline-flex; align-items:center; gap:6px; }
+  .welcome .wlive i{ width:7px; height:7px; border-radius:50%; background:#3ee07f; box-shadow:0 0 0 3px rgba(62,224,127,.25); animation:wpulse 1.6s infinite; }
+  @keyframes wpulse{ 50%{ box-shadow:0 0 0 6px rgba(62,224,127,0); } }
+  .welcome .whero{ position:relative; border-radius:22px; overflow:hidden; aspect-ratio:5/3.6; box-shadow:0 18px 40px rgba(0,0,0,.35); margin-bottom:14px; background:#0b5d52; }
+  .welcome .whero img.ph{ width:100%; height:100%; object-fit:cover; object-position:center 22%; display:block; }
+  .welcome .whero::after{ content:""; position:absolute; inset:0; background:linear-gradient(180deg,rgba(0,0,0,0) 45%,rgba(3,40,35,.55) 100%); }
+  .welcome .wbadge{ position:absolute; z-index:2; background:#fff; color:#0f2a26; border-radius:12px; padding:7px 10px; text-align:left; box-shadow:0 8px 18px rgba(0,0,0,.25); line-height:1.15; }
+  .welcome .wbadge small{ display:block; font-size:10px; color:#5b6b69; font-weight:600; }
+  .welcome .wbadge b{ font-size:14px; font-weight:800; color:#0a6b5f; }
+  .welcome .wbadge.pay{ left:10px; top:10px; } .welcome .wbadge.ielts{ right:10px; top:46%; }
+  .welcome .wflag{ position:absolute; z-index:2; left:12px; bottom:10px; font-size:12px; font-weight:700; color:#fff; display:flex; align-items:center; gap:6px; text-shadow:0 1px 3px rgba(0,0,0,.4); }
+  .welcome h2{ font-size:24px; font-weight:800; margin:0 0 8px; line-height:1.22; }
   .welcome h2 .hl{ color:#8ff0c6; }
-  .welcome .wlogo{ position:absolute; top:14px; right:14px; z-index:5; background:#fff; padding:7px 14px 7px 11px; border-radius:999px; box-shadow:0 6px 16px rgba(0,0,0,.22); display:inline-flex; align-items:center; gap:7px; }
-  .welcome .wlogo-mark{ width:22px; height:19px; display:block; flex:none; }
-  .welcome .wlogo-word{ color:#12182A; font-weight:800; font-size:16px; letter-spacing:-.5px; line-height:1; }
-  .welcome .wava{ position:relative; width:112px; height:112px; margin:0 auto 14px; }
-  .welcome .wava img{ width:100%; height:100%; border-radius:50%; object-fit:cover; object-position:center 32%; box-shadow:0 0 0 4px rgba(255,255,255,.22), 0 14px 32px rgba(0,0,0,.32); }
-  .welcome .wonline{ position:absolute; right:8px; bottom:8px; width:19px; height:19px; border-radius:50%; background:#25D366; box-shadow:0 0 0 3px #0a6b5f; }
-  .welcome .wrole{ font-size:12.5px; color:rgba(255,255,255,.82); margin:0 0 13px; display:flex; align-items:center; gap:6px; justify-content:center; }
-  .welcome .wrole .dot{ background:#7ee0a1; }
-  .welcome .sub{ font-size:13.5px; color:rgba(255,255,255,.86); margin:0 0 20px; line-height:1.5; max-width:330px; }
-  .welcome .card2{ width:100%; max-width:350px; background:#fff; border-radius:18px; padding:18px 16px 16px; box-shadow:0 20px 45px rgba(0,0,0,.3); }
-  .welcome .logo{ width:168px; max-width:58%; margin:0 auto 15px; display:block; }
+  .welcome .wfor{ display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:700; color:#0a3f38; background:#d8f7ea; border-radius:999px; padding:6px 12px; margin:0 auto 14px; width:auto; }
+  .welcome .card2{ background:#fff; border-radius:18px; padding:14px 14px 14px; box-shadow:0 20px 45px rgba(0,0,0,.3); color:var(--wa-text); }
+  .welcome .wjh{ display:flex; align-items:center; gap:10px; text-align:left; margin-bottom:12px; }
+  .welcome .wjh .av{ position:relative; width:44px; height:44px; flex:none; }
+  .welcome .wjh .av img{ width:100%; height:100%; border-radius:50%; object-fit:cover; object-position:center 32%; }
+  .welcome .wjh .av span{ position:absolute; right:0; bottom:0; width:12px; height:12px; border-radius:50%; background:#25D366; border:2px solid #fff; }
+  .welcome .wjh b{ display:block; font-size:15px; color:#111b21; } .welcome .wjh small{ font-size:12px; color:#667781; }
   .welcome .field{ width:100%; margin-bottom:10px; text-align:left; }
   .welcome input{ width:100%; padding:13px 15px; border-radius:11px; border:1.5px solid #D6DEEC; font-size:15px; font-family:inherit; outline:none; color:var(--wa-text); background:#fff; }
   .welcome input:focus{ border-color:var(--wa-accent); box-shadow:0 0 0 3px rgba(0,168,132,.14); }
   .welcome .phonewrap{ display:flex; align-items:center; gap:8px; }
   .welcome .phonewrap .cc{ padding:13px 12px; border-radius:11px; background:#F0F2F5; color:#54656f; font-weight:700; font-size:15px; flex:0 0 auto; }
   .welcome .werr{ color:var(--warn); font-size:12px; margin:-2px 0 7px; min-height:15px; text-align:left; }
-  .welcome .go{ width:100%; padding:14px; border:none; border-radius:11px; background:var(--wa-accent); color:#fff; font-weight:800; font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; transition:filter .15s, transform .08s; }
-  .welcome .go:hover{ filter:brightness(1.05); } .welcome .go:active{ transform:scale(.98); } .welcome .go:disabled{ opacity:.5; cursor:not-allowed; }
-  .welcome .wtiny{ font-size:11.5px; color:rgba(255,255,255,.8); margin-top:15px; }
+  .welcome .go{ width:100%; padding:14px; border:none; border-radius:11px; background:var(--wa-accent); color:#fff; font-weight:800; font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 8px 18px rgba(0,168,132,.35); }
+  .welcome .go:hover{ filter:brightness(1.05); } .welcome .go:active{ transform:scale(.98); } .welcome .go:disabled{ opacity:.5; cursor:not-allowed; box-shadow:none; }
+  .welcome .wfine{ font-size:11px; color:#667781; margin-top:9px; }
+  .welcome .wperks{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:16px 0 0; }
+  .welcome .wperk{ background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.16); border-radius:14px; padding:10px 6px; }
+  .welcome .wperk .ic{ font-size:20px; line-height:1; } .welcome .wperk b{ display:block; font-size:12.5px; margin-top:5px; } .welcome .wperk small{ display:block; font-size:10.5px; color:rgba(255,255,255,.72); margin-top:2px; line-height:1.3; }
+  .welcome .wsteps{ margin-top:14px; background:rgba(0,0,0,.16); border-radius:16px; padding:12px 14px; text-align:left; }
+  .welcome .wsteps h4{ margin:0 0 8px; font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:#8ff0c6; }
+  .welcome .wstep{ display:flex; gap:10px; align-items:flex-start; padding:5px 0; font-size:13px; line-height:1.35; }
+  .welcome .wstep .n{ flex:none; width:22px; height:22px; border-radius:50%; background:#8ff0c6; color:#063c35; font-weight:800; font-size:12px; display:flex; align-items:center; justify-content:center; }
+  .welcome .wstep small{ display:block; color:rgba(255,255,255,.7); font-size:11.5px; }
+  @media (max-height:760px){ .welcome .whero{ aspect-ratio:5/3; } .welcome h2{ font-size:22px; } }
+  .welcome .wtiny{ font-size:11.5px; color:rgba(255,255,255,.78); margin-top:14px; line-height:1.6; }
 
   .success{ flex:1; background:linear-gradient(160deg,#12a973,#0a7d55); color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:30px; animation:pop .3s both; }
   .success .stick{ width:96px; height:96px; border-radius:50%; background:rgba(255,255,255,.18); display:flex; align-items:center; justify-content:center; font-size:54px; margin-bottom:22px; }
@@ -1952,27 +1973,44 @@ function App(){
 
       {phase==="welcome" && (
         <div className="welcome">
-          <div className="wlogo" aria-label="Testbook">
-            <svg className="wlogo-mark" viewBox="0 0 44 38" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-              <path d="M3 11 L21 6 L21 33 L3 30 Z" fill="#20CBE6"/>
-              <path d="M39 11 L21 6 L21 33 L39 30 Z" fill="#12182A"/>
-            </svg>
-            <span className="wlogo-word">testbook</span>
+          <div className="wtop">
+            <div className="wlogo"><img src="chatbot-assets/tbg_logo.webp" alt="Testbook Global" /></div>
+            <div className="wlive"><i></i> Jhanvi is online</div>
           </div>
-          <div className="wava"><img src={AVATAR} alt="Jhanvi" /><span className="wonline"></span></div>
-          <h2>Chat with Jhanvi</h2>
-          <p className="wrole"><span className="dot"></span> Testbook Global · Germany Nursing</p>
-          <p className="sub"><b>For registered nurses (GNM / B.Sc Nursing) and final-year nursing students.</b> Earn <span className="hl">₹2–2.5 lakh/month</span> as a nurse in Germany — no IELTS. Share your details for a free eligibility check. 👩‍⚕️🇩🇪</p>
+          <div className="whero">
+            <img className="ph" src="chatbot-assets/nurse_hero.webp" alt="Indian nurse in scrubs" />
+            <div className="wbadge pay"><small>Nurse salary in Germany</small><b>₹2–2.5 lakh/month</b></div>
+            <div className="wbadge ielts"><small>English test</small><b>No IELTS</b></div>
+            <div className="wflag">🇮🇳 ✈️ 🇩🇪 &nbsp;India to Germany</div>
+          </div>
+          <h2>Your nursing degree can take you to <span className="hl">Germany</span></h2>
+          <div className="wfor">👩‍⚕️ For registered nurses (GNM / B.Sc Nursing) & final-year students</div>
           <div className="card2">
+            <div className="wjh">
+              <div className="av"><img src={AVATAR} alt="Jhanvi" /><span></span></div>
+              <div><b>Chat with Jhanvi</b><small>Testbook Global · free eligibility check in 2 min</small></div>
+            </div>
             <div className="field"><input value={wname} onChange={(e)=>setWname(e.target.value)} placeholder="Your full name" maxLength={60} autoFocus /></div>
             <div className="field phonewrap">
               <span className="cc">+91</span>
               <input value={wphone} onChange={(e)=>setWphone(e.target.value.replace(/[^0-9]/g,""))} onKeyDown={(e)=>e.key==="Enter"&&submitWelcome()} inputMode="numeric" maxLength={10} placeholder="10-digit mobile number" style={{ flex:1 }} />
             </div>
             <div className="werr">{werr}</div>
-            <button className="go" onClick={submitWelcome} disabled={!wname.trim() || wphone.length<10}>Start chat <span>→</span></button>
+            <button className="go" onClick={submitWelcome} disabled={!wname.trim() || wphone.length<10}>Check my eligibility <span>→</span></button>
+            <div className="wfine">🔒 100% private · no spam · we reply instantly</div>
           </div>
-          <div className="wtiny">🔒 100% private · 💬 We reply instantly</div>
+          <div className="wperks">
+            <div className="wperk"><div className="ic">💶</div><b>8–10× pay</b><small>vs. a nurse job in India</small></div>
+            <div className="wperk"><div className="ic">👨‍👩‍👧</div><b>Family joins</b><small>spouse & kids can come</small></div>
+            <div className="wperk"><div className="ic">🏡</div><b>Path to PR</b><small>long-term stay</small></div>
+          </div>
+          <div className="wsteps">
+            <h4>Your path to Germany</h4>
+            <div className="wstep"><span className="n">1</span><div>Learn German (A1 → B2)<small>Live classes with Testbook Global</small></div></div>
+            <div className="wstep"><span className="n">2</span><div>Degree recognition & job interviews<small>We prepare your documents and connect you to German employers</small></div></div>
+            <div className="wstep"><span className="n">3</span><div>Fly to Germany as a nurse<small>Work visa, then the path to PR</small></div></div>
+          </div>
+          <div className="wtiny">Backed by Testbook · trusted by 1.8 Cr+ learners</div>
         </div>
       )}
 
