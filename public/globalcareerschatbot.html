@@ -189,7 +189,7 @@ const CHAT_LANGS = [{ label:"English", code:"en" }, { label:"हिंदी", c
 // high-level, honest facts for the abroad-nursing destinations (bilingual)
 const COUNTRIES = [
   { k:"germany", flag:"🇩🇪", name:{en:"Germany", hi:"जर्मनी"},
-    salary:{en:"₹2–2.5 lakh/month", hi:"₹2–2.5 लाख/महीना"},
+    salary:{en:"₹2–3 lakh/month", hi:"₹2–3 लाख/महीना"},
     exam:{en:"German B1–B2 — no IELTS needed", hi:"जर्मन B1–B2 — IELTS की ज़रूरत नहीं"},
     cost:{en:"~₹1,00,000 for training + prep, easy EMI", hi:"ट्रेनिंग + तैयारी ~₹1,00,000, आसान EMI"},
     visa:{en:"Work visa / EU Blue Card (after B2 + recognition)", hi:"वर्क वीज़ा / EU ब्लू कार्ड (B2 + मान्यता के बाद)"},
@@ -282,7 +282,7 @@ const KB = [
   { id:"time",   label:"How long does it take?", keywords:["how long","duration","time","months","how many months","take","kitna time"],
     a:"It usually takes about 10 to 12 months to go from A1 to B2, depending on how fast you learn. Your counsellor will map a clear timeline for you on the call." },
   { id:"salary", label:"Salary in Germany?", keywords:["salary","earn","pay","income","money","package","how much do nurses","lakh","per month","kitna"],
-    a:"In Germany, nurses earn around 2 to 2.5 lakh rupees a month (it can change a bit by hospital and city). In India a staff nurse gets about 25,000. Plus you get good benefits and paid leave." },
+    a:"In Germany, nurses earn around 2 to 3 lakh rupees a month (it can change a bit by hospital and city). In India a staff nurse gets about 25,000. Plus you get good benefits and paid leave." },
   { id:"german", label:"Do I need German?", keywords:["german","language","speak german","learn german","without german","don't know german","dont know german","bhasha"],
     a:"No, you do not need any German right now. We start you from zero (A1) and take you up to B2, which is what German hospitals want. Our teachers guide you at every step." },
   { id:"cost",   label:"How much is the fee?", keywords:["cost","fee","fees","price","charges","how much does it cost","expensive","payment","paisa","kitne"],
@@ -369,7 +369,7 @@ const HI = {
   other:"अभी हम पूरी तरह जर्मनी पर ध्यान देते हैं, क्योंकि वहाँ नर्सों की सबसे ज़्यादा कमी है, अच्छी सैलरी है, और भारतीय नर्सों के लिए साफ़ कानूनी रास्ता है। चाहें तो काउंसलर कॉल पर बाकी विकल्प भी बता सकते हैं।",
   why:"जर्मनी को हज़ारों नर्स चाहिए, सैलरी भारत से लगभग 8 से 10 गुना है, और आपकी GNM या B.Sc पहले से योग्य बनाती है। कोई IELTS नहीं, खर्च कम, और PR का रास्ता — इसलिए यह सबसे अच्छा विकल्प है।",
   time:"A1 से B2 तक जाने में आमतौर पर लगभग 10 से 12 महीने लगते हैं, आपकी सीखने की गति पर निर्भर। काउंसलर आपके लिए साफ़ टाइमलाइन बताएँगे।",
-  salary:"जर्मनी में नर्स लगभग ₹2 से 2.5 लाख रुपये महीना कमाते हैं (अस्पताल और शहर से थोड़ा बदलता है), जबकि भारत में स्टाफ़ नर्स को लगभग ₹25,000। साथ में अच्छे बेनिफ़िट और पेड लीव।",
+  salary:"जर्मनी में नर्स लगभग ₹2 से 3 लाख रुपये महीना कमाते हैं (अस्पताल और शहर से थोड़ा बदलता है), जबकि भारत में स्टाफ़ नर्स को लगभग ₹25,000। साथ में अच्छे बेनिफ़िट और पेड लीव।",
   german:"नहीं, अभी आपको जर्मन आना ज़रूरी नहीं। हम आपको ज़ीरो (A1) से B2 तक ले जाते हैं, जो जर्मन अस्पताल चाहते हैं। हमारे टीचर हर कदम मार्गदर्शन करते हैं।",
   cost:"हम सिर्फ़ जर्मन भाषा ट्रेनिंग (A1 से B2) और इंटरव्यू तैयारी के लिए चार्ज करते हैं — रिक्रूटर-रेफ़रल प्रक्रिया के लिए कोई चार्ज नहीं। ट्रेनिंग फीस ₹1,00,000 है, और आप आसान EMI या किश्तों में भर सकते हैं। काउंसलर पूरी जानकारी देंगे।",
   place:"हम ट्रेनिंग और तैयारी के एक्सपर्ट हैं। हम आपको B2 जर्मन तक ले जाते हैं, पूरी तरह तैयार करते हैं, और लाइसेंस्ड जर्मन रिक्रूटर्स से जोड़ते हैं जो नर्सों को हायर करते हैं। हम पूरे सफ़र में आपका मार्गदर्शन करते हैं, और अंतिम हायरिंग रिक्रूटर्स व अस्पताल करते हैं।",
@@ -749,8 +749,8 @@ function App(){
   };
   const whichPays = ()=>{
     me(M("Which pays best?","सबसे ज़्यादा कौन देता है?"));
-    say(M("Honestly, Australia, Canada and the UK can pay a little more on paper (₹2.5–3.5 lakh). But they need IELTS/OET plus costly exams and can take 2+ years. Germany pays ₹2–2.5 lakh with NO IELTS, lower cost and a faster, clearer path — so for most Indian nurses it is the best value. 🇩🇪",
-          "सच कहूँ तो ऑस्ट्रेलिया, कनाडा और यूके कागज़ पर थोड़ा ज़्यादा दे सकते हैं (₹2.5–3.5 लाख)। पर उनमें IELTS/OET और महँगे एग्ज़ाम लगते हैं और 2+ साल लग सकते हैं। जर्मनी ₹2–2.5 लाख देता है, बिना IELTS, कम खर्च और तेज़ रास्ते के साथ — इसलिए ज़्यादातर भारतीय नर्सों के लिए यही सबसे अच्छा है। 🇩🇪"), 850);
+    say(M("Honestly, Australia, Canada and the UK can pay a little more on paper (₹2.5–3.5 lakh). But they need IELTS/OET plus costly exams and can take 2+ years. Germany pays ₹2–3 lakh with NO IELTS, lower cost and a faster, clearer path — so for most Indian nurses it is the best value. 🇩🇪",
+          "सच कहूँ तो ऑस्ट्रेलिया, कनाडा और यूके कागज़ पर थोड़ा ज़्यादा दे सकते हैं (₹2.5–3.5 लाख)। पर उनमें IELTS/OET और महँगे एग्ज़ाम लगते हैं और 2+ साल लग सकते हैं। जर्मनी ₹2–3 लाख देता है, बिना IELTS, कम खर्च और तेज़ रास्ते के साथ — इसलिए ज़्यादातर भारतीय नर्सों के लिए यही सबसे अच्छा है। 🇩🇪"), 850);
     bumpHub();
   };
   const visaDocs = ()=>{
@@ -784,8 +784,8 @@ function App(){
   const gBenefits = ()=>{
     say(M("Here is why nurses love Germany 🇩🇪","नर्सें जर्मनी को क्यों पसंद करती हैं 🇩🇪"), 600);
     setTimeout(()=> push({ from:"bot", card:"salary" }), 1150);
-    setTimeout(()=> say(M("• ₹2–2.5 lakh/month   • No IELTS (German instead)   • Huge nurse shortage   • Family can join   • Long-term PR path   • Low starting cost, easy EMI",
-                          "• ₹2–2.5 लाख/महीना   • कोई IELTS नहीं (जर्मन)   • नर्सों की भारी कमी   • परिवार साथ आ सकता है   • लंबी अवधि PR   • कम शुरुआती खर्च, आसान EMI"), 850), 1550);
+    setTimeout(()=> say(M("• ₹2–3 lakh/month   • No IELTS (German instead)   • Huge nurse shortage   • Family can join   • Long-term PR path   • Low starting cost, easy EMI",
+                          "• ₹2–3 लाख/महीना   • कोई IELTS नहीं (जर्मन)   • नर्सों की भारी कमी   • परिवार साथ आ सकता है   • लंबी अवधि PR   • कम शुरुआती खर्च, आसान EMI"), 850), 1550);
     setTimeout(()=> say(M("Do you have any questions about Germany? 😊","जर्मनी के बारे में कोई सवाल है? 😊"), 600), 2700);
     setTimeout(()=> setStage("ghub"), 3300);
   };
