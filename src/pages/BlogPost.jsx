@@ -82,7 +82,7 @@ export default function BlogPost() {
 
   useEffect(() => {
     if (post) {
-      document.title = `${post.seo_title || post.title} | Global Careers by Testbook`;
+      document.title = `${post.seo_title || post.title} | Testbook Global`;
       const meta = document.querySelector('meta[name="description"]');
       if (meta && (post.seo_description || post.excerpt)) {
         meta.setAttribute('content', post.seo_description || post.excerpt);

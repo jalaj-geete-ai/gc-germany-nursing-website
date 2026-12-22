@@ -2537,3 +2537,8 @@ body.id-banner-active .page-hero { padding-top: calc(150px + var(--id-banner-h))
   .id-modal-body { padding: 18px; }
   .id-modal-title { font-size: 18px; }
 }
+
+/* Testbook Global wordmark (wide SVG): shorter than the old square logo */
+.navbar-logo-img.tbg { height: 40px !important; }
+.footer-logo-img.tbg { height: 56px; }
+@media (max-width:760px){ .navbar-logo-img.tbg { height: 32px !important; } }

@@ -17,7 +17,7 @@ export default function Blog() {
   const [error, setError] = useState(false);
 
   useEffect(() => {
-    document.title = 'Insights & Guides | Global Careers by Testbook';
+    document.title = 'Insights & Guides | Testbook Global';
     fetchPosts().then(setPosts).catch(() => setError(true));
   }, []);
 

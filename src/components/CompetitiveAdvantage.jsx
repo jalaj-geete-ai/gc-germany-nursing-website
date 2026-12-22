@@ -12,7 +12,7 @@ const columns = [
     ],
   },
   {
-    name: 'Global Careers',
+    name: 'Testbook Global',
     type: 'us',
     points: [
       'Structured German language training, zero to B2',

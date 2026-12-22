@@ -77,7 +77,7 @@ export default function About() {
           </Reveal>
           <Reveal delay={0.12}>
             <p className="page-hero-sub about-hero-sub">
-              Global Careers by Testbook focuses on structured learning, transparency, and long-term
+              Testbook Global focuses on structured learning, transparency, and long-term
               career growth — helping Indian nurses build real careers in Germany, the honest way.
             </p>
           </Reveal>
@@ -97,7 +97,7 @@ export default function About() {
         <div className="container">
           <Reveal>
             <p className="about-manifesto-text">
-              We started Global Careers because skilled nurses deserved <em>better</em> than what
+              We started Testbook Global because skilled nurses deserved <em>better</em> than what
               was on offer — better training, better honesty, and a real shot at a better life.
             </p>
           </Reveal>
@@ -164,7 +164,7 @@ export default function About() {
             </Reveal>
             <Reveal delay={0.1}>
               <p className="about-testbook-intro">
-                Before Global Careers existed, Testbook spent over a decade helping lakhs of Indian students
+                Before Testbook Global existed, Testbook spent over a decade helping lakhs of Indian students
                 crack competitive exams — building the same trust we now bring to a Germany nursing career.
               </p>
             </Reveal>

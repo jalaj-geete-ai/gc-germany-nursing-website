@@ -21,7 +21,7 @@ export default function GCBuddy() {
         </Reveal>
         <Reveal delay={0.1}>
           <p className="gc-buddy-intro">
-            Built by Global Careers × Testbook specifically for Indian nurses — no downloads, no subscriptions.
+            Built by Testbook Global specifically for Indian nurses — no downloads, no subscriptions.
             Log in from any browser and pick up exactly where you left off.
           </p>
         </Reveal>

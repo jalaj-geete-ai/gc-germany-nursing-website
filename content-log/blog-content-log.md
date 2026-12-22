@@ -1,11 +1,11 @@
-# Blog Content Log — Global Careers by Testbook
+# Blog Content Log — Testbook Global
 
-This log tracks blog articles published to the Global Careers blog. Posts live in the
+This log tracks blog articles published to the Testbook Global blog. Posts live in the
 Supabase `blog_posts` table (publishing = inserting a row with `published=true`); the
 site reads them at **/#/blog** and **/#/blog/&lt;slug&gt;**. This file is a human-readable
 record for planning and de-duplication — it is **not** the source of truth (the database is).
 
-- **Author:** Global Careers by Testbook
+- **Author:** Testbook Global
 - **Audience:** Indian students & professionals (careers, education, international opportunities)
 - **Cadence:** one post per day
 - **Block types supported by the renderer:** `lead, h2, p, quote, stat, stats, list, callout` only
@@ -39,7 +39,7 @@ students/freshers, practical guides and trends — not concentrated on Germany/n
 | 2026-08-12 | Students | How to Get Your First Job With No Experience | `first-job-with-no-experience` | 4 | How to Get Your First Job With No Experience |
 | 2026-08-13 | Career Growth | Networking for Introverts: A Practical Guide | `networking-for-introverts` | 4 | Networking for Introverts: A Practical Guide |
 | 2026-08-14 | Language | A1, A2, B1, B2: What Language Levels Actually Mean | `cefr-language-levels-explained` | 4 | A1 to C2: What CEFR Language Levels Actually Mean |
-| 2026-08-15 | Careers | Careers Without Borders: How Indian Talent Is Going Global | `indian-talent-going-global` | 4 | How Indian Talent Is Building Global Careers |
+| 2026-08-15 | Careers | Careers Without Borders: How Indian Talent Is Going Global | `indian-talent-going-global` | 4 | How Indian Talent Is Building Testbook Global |
 | 2026-08-16 | Practical Guide | Documents Checklist for a Move Abroad | `documents-checklist-move-abroad` | 4 | Documents Checklist for Moving Abroad |
 | 2026-08-17 | Germany | Moving to Germany: A Step-by-Step Preparation Timeline | `moving-to-germany-preparation-timeline` | 5 | Moving to Germany: A Step-by-Step Prep Timeline |
 | 2026-08-18 | Career Growth | Soft Skills That Matter More Than You Think | `soft-skills-that-matter` | 5 | Soft Skills That Matter More Than You Think |
