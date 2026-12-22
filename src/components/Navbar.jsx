@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useLeadForm } from './LeadFormContext';
-import logo from '../assets/brand/testbook-global-logo.svg';
+import logo from '../assets/brand/testbook-global-logo.png';
 
 const links = [
   { to: '/',                label: 'Home' },

@@ -2539,6 +2539,6 @@ body.id-banner-active .page-hero { padding-top: calc(150px + var(--id-banner-h))
 }
 
 /* Testbook Global wordmark (wide SVG): shorter than the old square logo */
-.navbar-logo-img.tbg { height: 40px !important; }
+.navbar-logo-img.tbg { height: 52px !important; }
 .footer-logo-img.tbg { height: 56px; }
-@media (max-width:760px){ .navbar-logo-img.tbg { height: 32px !important; } }
+@media (max-width:760px){ .navbar-logo-img.tbg { height: 40px !important; } }
