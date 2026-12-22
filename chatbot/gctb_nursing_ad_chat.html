@@ -1,6 +1,10 @@
 <!doctype html>
 <html lang="en">
 <head>
+<!-- Google Tag Manager (GTM-K7BDHTN9, same container as the other gcc-online pages) -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-K7BDHTN9');</script>
+<script>window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date());</script>
+<!-- End Google Tag Manager -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Jhanvi · Testbook Global — Germany Nursing</title>
@@ -232,6 +236,7 @@ fbq('track', 'PageView');
 <noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=1664986921183384&ev=PageView&noscript=1"/></noscript>
 </head>
 <body>
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-K7BDHTN9" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <div id="root"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
@@ -1195,7 +1200,9 @@ function App(){
   // Meta Pixel helpers: never let tracking break the chat
   const metaIds = ()=>{ try{ const c = (k)=>{ const m = document.cookie.match(new RegExp("(?:^|; )"+k+"=([^;]*)")); return m ? decodeURIComponent(m[1]) : null; };
     return { fbp: c("_fbp"), fbc: c("_fbc") }; }catch(e){ return {}; } };
-  const pixel = (ev, data)=>{ try{ if(window.fbq) window.fbq("track", ev, data||{}); }catch(e){} };
+  // Meta Pixel event + the same event on the GTM dataLayer (chatbot_lead / chatbot_schedule) for GTM triggers. No name or phone is sent.
+  const pixel = (ev, data)=>{ try{ if(window.fbq) window.fbq("track", ev, data||{}); }catch(e){}
+    try{ (window.dataLayer = window.dataLayer || []).push({ event:"chatbot_"+String(ev).toLowerCase(), ...(data||{}) }); }catch(e){} };
   const submitWelcome = ()=>{
     const nm = wname.trim();
     const c = classifyPhone(wphone);
