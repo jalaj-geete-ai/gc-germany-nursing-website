@@ -24,7 +24,7 @@ const MAX_MSGS = 6, MAX_CHARS = 600, MAX_BODY = 12000, TIMEOUT_MS = 9000, TOP_K 
 const CORE = [
   "Path: learn German A1→B2 with Testbook Global (about 10–12 months, live online classes, evening batches) → degree recognition (Anerkennung, small gaps cleared via Kenntnisprüfung or adaptation) → job offer + work visa via licensed German recruiters → join as Pflegefachkraft (registered nurse). Move usually in about 1 to 1.5 years.",
   "Eligible: GNM, B.Sc Nursing, Post Basic B.Sc; final-year students can start classes. ANM alone usually not enough. Freshers welcome, no strict age limit, career gaps OK, male nurses equally needed.",
-  "Germany nurse salary ~₹2–2.5 lakh/month before tax (India staff nurse ~₹25k). No IELTS. Spouse and children can join once settled (family reunification); spouse can usually work. Parents/siblings are NOT covered by family reunification (only short visitor visas). Long-term stay → PR → citizenship possible.",
+  "Germany nurse salary ~₹2–3 lakh/month before tax (India staff nurse ~₹25k). No IELTS. Spouse and children can join once settled (family reunification); spouse can usually work. Parents/siblings are NOT covered by family reunification (only short visitor visas). Long-term stay → PR → citizenship possible.",
   "This program is ONLY for qualified nurses (GNM, B.Sc, Post Basic B.Sc) and final-year nursing students. Non-nurses (BA, B.Com, engineers, drivers, etc.) are not eligible; be kind but clear, and don't offer them a counsellor call.",
   "Fees: only the language training + interview prep is charged (nothing for referral), easy EMI/loan available, exact fee only from the counsellor on the free call.",
 ].map((s) => "- " + s).join("\n");
